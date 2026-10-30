@@ -24,6 +24,7 @@ import {
   type ProviderInstanceId,
   PullRequestMergeMethod,
   type SidebarProjectGroupingMode,
+  T3BudAnimal,
   VoiceAgentSpeakMode,
 } from "@t3tools/contracts";
 import { ToolCallVisibility } from "@t3tools/contracts/settings";
@@ -127,6 +128,7 @@ const ThreadProject = Schema.Struct({
 });
 const isThreadProject = Schema.is(ThreadProject);
 const isVoiceAgentSpeakMode = Schema.is(VoiceAgentSpeakMode);
+const isT3BudAnimal = Schema.is(T3BudAnimal);
 
 export interface Preferences {
   readonly readAloud?: ReadAloudSettings;
@@ -197,8 +199,9 @@ export interface Preferences {
   readonly workspaceSelections?: WorkspaceSelections;
   readonly pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
   readonly issueSavedViews?: ReadonlyArray<IssueSavedView>;
-  readonly wolfBudEnabled?: boolean;
-  readonly wolfBudSpeaks?: VoiceAgentSpeakMode;
+  readonly t3BudEnabled?: boolean;
+  readonly t3BudSpeaks?: VoiceAgentSpeakMode;
+  readonly t3BudAnimal?: T3BudAnimal;
 }
 
 export class MobilePreferencesLoadError extends Schema.TaggedError<MobilePreferencesLoadError>()(
@@ -301,8 +304,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     workspaceSelections?: WorkspaceSelections;
     pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
     issueSavedViews?: ReadonlyArray<IssueSavedView>;
-    wolfBudEnabled?: boolean;
-    wolfBudSpeaks?: VoiceAgentSpeakMode;
+    t3BudEnabled?: boolean;
+    t3BudSpeaks?: VoiceAgentSpeakMode;
+    t3BudAnimal?: T3BudAnimal;
   } = {};
 
   if (isReadAloudSettings(parsed.readAloud)) preferences.readAloud = parsed.readAloud;
@@ -525,11 +529,14 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (Array.isArray(parsed.issueSavedViews)) {
     preferences.issueSavedViews = parsed.issueSavedViews.filter(isIssueSavedView);
   }
-  if (typeof parsed.wolfBudEnabled === "boolean") {
-    preferences.wolfBudEnabled = parsed.wolfBudEnabled;
+  if (typeof parsed.t3BudEnabled === "boolean") {
+    preferences.t3BudEnabled = parsed.t3BudEnabled;
   }
-  if (isVoiceAgentSpeakMode(parsed.wolfBudSpeaks)) {
-    preferences.wolfBudSpeaks = parsed.wolfBudSpeaks;
+  if (isVoiceAgentSpeakMode(parsed.t3BudSpeaks)) {
+    preferences.t3BudSpeaks = parsed.t3BudSpeaks;
+  }
+  if (isT3BudAnimal(parsed.t3BudAnimal)) {
+    preferences.t3BudAnimal = parsed.t3BudAnimal;
   }
   return preferences;
 }

@@ -122,7 +122,11 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`pinned projects`,
   ],
   SettingsVoiceAgent: [
-    "wolfbud",
+    "t3bud",
+    msg("animal", { $context: "settings search keyword" }),
+    msg("frog", { $context: "settings search keyword" }),
+    msg("capybara", { $context: "settings search keyword" }),
+    msg("axolotl", { $context: "settings search keyword" }),
     "elevenlabs",
     msg("voice agent", { $context: "settings search keyword" }),
     msg("api key", { $context: "settings search keyword" }),

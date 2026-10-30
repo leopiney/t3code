@@ -89,7 +89,7 @@ import {
   splashCanHide,
   useLaunchSplashHomeRowsPending,
 } from "./features/home/home-launch-splash";
-import { WolfBudHost } from "./features/voice-agent/WolfBudHost";
+import { T3BudHost } from "./features/voice-agent/T3BudHost";
 import { setVoiceAgentPathname } from "./features/voice-agent/voiceOpenThread";
 import {
   restoreSettingsLinkState,
@@ -356,7 +356,7 @@ function AppContent() {
                 <ProjectChipIconRasterizer />
               </NativeLayoutMetricsProvider>
             </GlobalVoiceInputControl>
-            <WolfBudHost navigate={linkToAppPath} />
+            <T3BudHost navigate={linkToAppPath} />
             <OverlayPortalHost />
           </SafeAreaProvider>
         </KeyboardProvider>

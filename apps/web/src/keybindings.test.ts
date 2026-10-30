@@ -529,7 +529,80 @@ describe("isSidebarToggleShortcut", () => {
 });
 
 describe("composer and pull request shortcuts", () => {
-  it.each(["MacIntel"])(
+  it("uses the dictation chord outside the terminal and preserves terminal split", () => {
+    const chord = event({ key: "d", ctrlKey: true, shiftKey: true });
+    assert.strictEqual(
+      resolveShortcutCommand(chord, DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "Linux",
+        context: { terminalFocus: false },
+      }),
+      "composer.dictation",
+    );
+    assert.strictEqual(
+      resolveShortcutCommand(chord, DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "Linux",
+        context: { terminalFocus: true },
+      }),
+      "terminal.splitVertical",
+    );
+  });
+  it("fills missing number shortcuts without replacing the saved URL binding", () => {
+    const olderServerBindings = DEFAULT_RESOLVED_KEYBINDINGS.filter(
+      (binding) =>
+        binding.command !== "pullRequest.copyNumber" && binding.command !== "thread.copyReference",
+    );
+    const bindings = mergeWithDefaultKeybindings([
+      ...olderServerBindings,
+      ...compileResolvedKeybindingsConfig([
+        { key: "mod+shift+8", command: "thread.copyReference", when: "!terminalFocus" },
+      ]),
+    ]);
+    for (const [key, command] of [
+      ["k", "pullRequest.copyNumber"],
+      ["8", "thread.copyReference"],
+      ["c", null],
+      ["y", null],
+    ] as const) {
+      assert.strictEqual(
+        resolveShortcutCommand(event({ key, metaKey: true, shiftKey: true }), bindings, {
+          platform: "MacIntel",
+        }),
+        command,
+      );
+    }
+  });
+
+  it("cycles effort with Shift+Tab only while the composer is focused", () => {
+    const shiftTab = event({ key: "Tab", shiftKey: true });
+    const focused = { context: { composerFocus: true } };
+    assert.strictEqual(
+      resolveShortcutCommand(shiftTab, DEFAULT_RESOLVED_KEYBINDINGS, focused),
+      "composer.increaseEffort",
+    );
+    assert.isNull(resolveShortcutCommand(shiftTab, DEFAULT_RESOLVED_KEYBINDINGS));
+    assert.isNull(
+      resolveShortcutCommand(shiftTab, DEFAULT_RESOLVED_KEYBINDINGS, {
+        context: { composerFocus: true, modelPickerOpen: true },
+      }),
+    );
+    assert.isNull(
+      resolveShortcutCommand(shiftTab, DEFAULT_RESOLVED_KEYBINDINGS, {
+        context: { composerFocus: true, terminalFocus: true },
+      }),
+    );
+    assert.strictEqual(
+      shortcutLabelForCommand(DEFAULT_RESOLVED_KEYBINDINGS, "composer.increaseEffort", {
+        platform: "MacIntel",
+        ...focused,
+      }),
+      "⇧Tab",
+    );
+    assert.isNull(
+      shortcutLabelForCommand(DEFAULT_RESOLVED_KEYBINDINGS, "composer.decreaseEffort", focused),
+    );
+  });
+
+  it.each(["MacIntel", "Win32", "Linux"])(
     "reserves the alternate send chord for the focused composer on %s",
     (platform) => {
       const modifier = {

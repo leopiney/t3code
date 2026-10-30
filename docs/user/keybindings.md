@@ -28,8 +28,12 @@ In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right
 
 ## Copy pull request and thread references
 
-- `mod+shift+c`: Copies the open PR's URL (or copies a thread chip link when no PR is open).
-- `mod+shift+k`: Copies the open PR's `#number`.
+`shift+tab` cycles effort forward one level without opening the picker. It wraps
+from the highest level to the lowest. Bind **Composer: Decrease Effort** to step
+the other way; that shortcut is unbound by default. In a code block, `shift+tab`
+still changes indentation. With **Settings → Labs → Plan mode (legacy)** on,
+`shift+tab` still switches Build and Plan. Change the cycle under
+**Composer: Increase Effort** in Keybindings.
 
 Remap under **Copy Link or Thread** and **Copy Number** in **Settings → Keybindings**.
 

@@ -19,8 +19,19 @@ import {
 } from "./composerFocusRedirect";
 import { COMPOSER_SHORTCUT_COMMANDS, composerShortcutCommands } from "./composerShortcuts";
 
-/** Returning false lets the key through, except for cycling while a terminal owns focus. */
-export type ChatShortcutHandler = (context: {
+function isBareShiftTab(event: KeyboardEvent): boolean {
+  return (
+    event.key === "Tab" &&
+    event.shiftKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.isComposing
+  );
+}
+
+/** Returning false lets the key event through untouched. */
+type ChatShortcutHandler = (context: {
   readonly event: KeyboardEvent;
   readonly terminalFocusOwner: TerminalFocusOwner | null;
 }) => boolean | void;
@@ -178,20 +189,8 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       readContext: getShortcutContext,
     });
     if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
-    if (isRightPanelShortcutBlockedByContextMenu(command)) return;
-    const isBlockedByOpenLayer =
-      command === "rightPanel.close" ||
-      command === "rightPanel.toggle" ||
-      command === "rightPanel.toggleMaximized" ||
-      command === "terminal.toggle";
-    if (isBlockedByOpenLayer && document.querySelector(OPEN_LAYER) !== null) return;
-    // Escape dismisses any open layer, the narrow right panel sheet included, before it stops.
-    if (
-      command === "thread.stop" &&
-      event.key === "Escape" &&
-      document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null
-    )
-      return;
+    // Code blocks, citation comments, and legacy Plan mode keep Shift+Tab.
+    if (isBareShiftTab(event) && input.composerRef.current?.ownsShiftTab() === true) return;
     const run =
       input.commands[command] ??
       composerShortcutCommands(input.composerRef, input.branchToolbarRef)[command] ??

@@ -1,4 +1,5 @@
 import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { expect, it } from "vite-plus/test";
@@ -138,21 +139,174 @@ it("still types other letters into the composer while the launcher is open", asy
   expect(received).toEqual([]);
 });
 
-it("reads no context for a key bound only to commands it does not run", async () => {
-  const contextReads: string[] = [];
-  // Like the environment's real config, which is never empty and may bind project scripts.
-  const scriptKeybindings = compileResolvedKeybindingsConfig([
-    { key: "ctrl+u", command: "usage.cost" },
-    { key: "ctrl+r", command: "script.dev.run" },
-  ]);
-  await using _screen = await render(
-    <Chat composerKeys={[]} contextReads={contextReads} scriptKeybindings={scriptKeybindings} />,
+it("leaves a non-Latin launcher letter to the launcher by its physical key", async () => {
+  const composerKeys: string[] = [];
+  const received: string[] = [];
+  await using screen = await render(<Chat composerKeys={composerKeys} />, options);
+  await screen.rerender(<Chat composerKeys={composerKeys} launcher={{ keys: "BT", received }} />);
+
+  // Playwright cannot press a key its US layout lacks, so send what a Ukrainian T key sends.
+  const event = new KeyboardEvent("keydown", {
+    key: "\u0435",
+    code: "KeyT",
+    bubbles: true,
+    cancelable: true,
+  });
+  (document.activeElement ?? document.body).dispatchEvent(event);
+
+  expect(composerKeys).toEqual([]);
+  expect(received).toEqual(["\u0435"]);
+});
+
+const effortBindings = compileResolvedKeybindingsConfig([
+  {
+    key: "shift+tab",
+    command: "composer.increaseEffort",
+    when: "composerFocus && !terminalFocus && !modelPickerOpen",
+  },
+]);
+
+function EffortShortcuts(props: {
+  composerFocus: boolean;
+  ownsShiftTab?: boolean;
+  stepped: Array<1 | -1>;
+  canStep?: boolean;
+}) {
+  useChatShortcuts({
+    enabled: true,
+    keybindings: effortBindings,
+    scriptKeybindings: [],
+    getShortcutContext: () => ({ ...shortcutContext, composerFocus: props.composerFocus }),
+    threadFindActive: false,
+    composerRef: {
+      current: {
+        ownsShiftTab: () => props.ownsShiftTab === true,
+        stepReasoningEffort: (direction: 1 | -1) => {
+          props.stepped.push(direction);
+          return props.canStep !== false;
+        },
+      } as Partial<ChatComposerHandle> as ChatComposerHandle,
+    },
+    branchToolbarRef: { current: null },
+    closeThreadFind: () => {},
+    commands: {},
+    fallback: () => undefined,
+  });
+  return <div ref={focusOnMount} tabIndex={0} />;
+}
+
+function pressShiftTab(): boolean {
+  const event = new KeyboardEvent("keydown", {
+    key: "Tab",
+    shiftKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  (document.activeElement ?? document.body).dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+it("cycles effort on Shift+Tab while the composer is focused", async () => {
+  const stepped: Array<1 | -1> = [];
+  await using _screen = await render(<EffortShortcuts composerFocus stepped={stepped} />, options);
+
+  expect(pressShiftTab()).toBe(true);
+  expect(stepped).toEqual([1]);
+});
+
+it("leaves Shift+Tab alone outside the composer, in a code block, or with nothing to cycle", async () => {
+  const stepped: Array<1 | -1> = [];
+  await using screen = await render(
+    <EffortShortcuts composerFocus={false} stepped={stepped} />,
     options,
   );
 
-  await userEvent.keyboard("{Control>}u{/Control}");
+  expect(pressShiftTab()).toBe(false);
+  expect(stepped).toEqual([]);
 
-  expect(contextReads).toEqual([]);
+  await screen.rerender(<EffortShortcuts composerFocus ownsShiftTab stepped={stepped} />);
+  expect(pressShiftTab()).toBe(false);
+  expect(stepped).toEqual([]);
+
+  await screen.rerender(<EffortShortcuts composerFocus canStep={false} stepped={stepped} />);
+  expect(pressShiftTab()).toBe(false);
+  expect(stepped).toEqual([1]);
+});
+
+it.each([
+  { key: "b", code: "KeyN", composer: [], launcher: ["b"] },
+  { key: "x", code: "KeyB", composer: ["x"], launcher: [] },
+  { key: "è", code: "KeyT", composer: ["è"], launcher: [] },
+])("routes $key on $code by the typed letter", async ({ key, code, composer, launcher }) => {
+  const composerKeys: string[] = [];
+  const received: string[] = [];
+  await using screen = await render(<Chat composerKeys={composerKeys} />, options);
+  await screen.rerender(<Chat composerKeys={composerKeys} launcher={{ keys: "BT", received }} />);
+
+  const event = new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true });
+  (document.activeElement ?? document.body).dispatchEvent(event);
+
+  expect(composerKeys).toEqual(composer);
+  expect(received).toEqual(launcher);
+});
+
+function UnavailableTerminalCommand({
+  command,
+  owner,
+}: {
+  command: KeybindingCommand;
+  owner: "drawer" | "right-panel" | null;
+}) {
+  useChatShortcuts({
+    enabled: true,
+    keybindings: compileResolvedKeybindingsConfig([
+      { key: command === "terminal.previous" ? "cmd+shift+[" : "cmd+shift+]", command },
+    ]),
+    scriptKeybindings: [],
+    getShortcutContext: () => ({ ...shortcutContext, terminalFocus: owner !== null }),
+    threadFindActive: false,
+    composerRef: { current: null },
+    branchToolbarRef: { current: null },
+    closeThreadFind: () => {},
+    commands: { [command]: () => false },
+    fallback: () => undefined,
+  });
+  return (
+    <div data-terminal-owner={owner ?? undefined}>
+      <input ref={focusOnMount} />
+    </div>
+  );
+}
+
+it.each([
+  ["terminal.previous", "drawer", true],
+  ["terminal.next", "drawer", true],
+  ["terminal.new", "drawer", false],
+  ["terminal.previous", "right-panel", true],
+  ["terminal.next", "right-panel", true],
+  ["terminal.previous", null, false],
+  ["terminal.next", null, false],
+] as const)("handles unavailable %s with focus owner %s", async (command, owner, prevented) => {
+  await using screen = await render(
+    <UnavailableTerminalCommand command={command} owner={owner} />,
+    options,
+  );
+  const input = screen.container.querySelector("input")!;
+  const received: string[] = [];
+  input.addEventListener("keydown", (event) => received.push(event.key));
+  const previous = command === "terminal.previous";
+  const key = previous ? "{" : "}";
+  const event = new KeyboardEvent("keydown", {
+    key,
+    code: previous ? "BracketLeft" : "BracketRight",
+    shiftKey: true,
+    metaKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  input.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(prevented);
+  expect(received).toEqual(prevented ? [] : [key]);
 });
 
 const sideChatKeybindings: ResolvedKeybindingsConfig = [

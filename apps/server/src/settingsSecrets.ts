@@ -13,6 +13,7 @@ import {
   UsageLimitSourceConfig,
   type UsageLimitSourceId,
   isSecretReference,
+  VoiceAgentSettings,
   secretSettingsFields,
 } from "@t3tools/contracts";
 import * as Predicate from "effect/Predicate";
@@ -45,6 +46,7 @@ const textGeneratorSecretFields = secretSettingsFields(TextGeneratorConfig);
 const voiceSecretFields = secretSettingsFields(CloudSpeechCredentials);
 const easDeviceHostSecretFields = secretSettingsFields(EasDeviceHostConfig);
 const simlockDeviceHostSecretFields = secretSettingsFields(SimlockDeviceHostConfig);
+const voiceAgentSecretFields = secretSettingsFields(VoiceAgentSettings);
 const encode = (value: string) => Buffer.from(value, "utf8").toString("base64url");
 
 export interface SettingsSecret {
@@ -241,6 +243,12 @@ function mapSecretFieldGroups(
       ) as SimlockDeviceHostConfig,
   );
 
+  const voiceAgent = mapFields(
+    settings.voiceAgent,
+    voiceAgentSecretFields,
+    (field) => `voice-agent-${encode(field)}`,
+  ) as ServerSettings["voiceAgent"];
+
   return {
     ...settings,
     cloudSpeechCredentials: mapFields(
@@ -254,6 +262,7 @@ function mapSecretFieldGroups(
     textGenerators,
     easDeviceHosts,
     simlockDeviceHosts,
+    voiceAgent,
   };
 }
 

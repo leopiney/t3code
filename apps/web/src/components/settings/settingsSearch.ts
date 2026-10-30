@@ -33,6 +33,7 @@ export type SettingsPath =
   | "/settings/browser"
   | "/settings/devices"
   | "/settings/scheduled-tasks"
+  | "/settings/voice-agent"
   | "/settings/source-control"
   | "/settings/worktrees"
   | "/settings/connections"
@@ -124,6 +125,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/labs": msg("Labs"),
   "/settings/about": msg("About"),
   "/settings/voice": msg("Voice"),
+  "/settings/voice-agent": msg("Voice agent"),
   "/settings/archived": msg("Archive"),
 };
 
@@ -164,6 +166,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/browser",
       "/settings/devices",
       "/settings/scheduled-tasks",
+      "/settings/voice-agent",
     ],
   },
   {
@@ -1325,6 +1328,34 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("address bar duckduckgo google bing brave kagi ecosia custom url")],
   },
   {
+    id: "voice-elevenlabs-key",
+    title: "ElevenLabs API key",
+    to: "/settings/voice-agent",
+    searchTerms: ["elevenlabs voice agent wolfbud api key secret token call conversational"],
+    environmentOnly: true,
+  },
+  {
+    id: "voice-agent-setup",
+    title: "Set up voice agent",
+    to: "/settings/voice-agent",
+    searchTerms: ["elevenlabs wolfbud voice agent sync create check key"],
+    environmentOnly: true,
+  },
+  {
+    id: "wolfbud-enabled",
+    title: "Show WolfBud",
+    to: "/settings/voice-agent",
+    searchTerms: ["wolfbud wolf voice agent call talk corner elevenlabs microphone"],
+  },
+  {
+    id: "wolfbud-speaks",
+    title: "Speak updates aloud",
+    to: "/settings/voice-agent",
+    searchTerms: [
+      "wolfbud voice agent announcements finished approval question failed usage limit quiet",
+    ],
+  },
+  {
     id: "pull-request-links-open-in-app",
     title: msg("Open pull requests in T3 Code"),
     to: "/settings/diffs",
@@ -1661,7 +1692,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/access": "connections",
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
-  "/settings/tools": null,
+  "/settings/voice-agent": null,
   "/settings/maintenance": null,
   "/settings/labs": null,
   "/settings/about": null,

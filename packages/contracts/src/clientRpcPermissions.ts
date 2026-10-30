@@ -113,6 +113,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.threadHandoffAdopt]: AuthOrchestrationOperateScope,
   // Send stores and sends a report from a thread's turn: the bar of running that thread.
   [WS_METHODS.agentFeedbackAnswerRequest]: AuthOrchestrationOperateScope,
+  // A call spends this environment's ElevenLabs key on an agent that acts on threads.
+  [WS_METHODS.voiceCreateCallToken]: AuthOrchestrationOperateScope,
+  // Setting up the agent writes to the ElevenLabs account in this environment's settings.
+  [WS_METHODS.voiceSyncAgent]: AuthSettingsWriteScope,
 } as const;
 export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;
 

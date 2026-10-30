@@ -89,6 +89,8 @@ import {
   splashCanHide,
   useLaunchSplashHomeRowsPending,
 } from "./features/home/home-launch-splash";
+import { WolfBudHost } from "./features/voice-agent/WolfBudHost";
+import { setVoiceAgentPathname } from "./features/voice-agent/voiceOpenThread";
 import {
   restoreSettingsLinkState,
   settingsLinkAction,
@@ -196,7 +198,9 @@ function handleNavigationStateChange(state: NavigationState | undefined): void {
   if (!state) return;
   // A launch that opens another route has no Home rows for the splash to wait for.
   if (state.routes[state.index]?.name !== "Home") settleLaunchSplashHomeRows();
-  setAgentNotificationPathname(workspaceLocationFromState(state).pathname);
+  const { pathname } = workspaceLocationFromState(state);
+  setAgentNotificationPathname(pathname);
+  setVoiceAgentPathname(pathname);
   recordAppShortcutNavigationState(state);
   pruneNewTaskFlowStates(state);
   pruneNewTaskBranchCheckouts(state);
@@ -352,6 +356,7 @@ function AppContent() {
                 <ProjectChipIconRasterizer />
               </NativeLayoutMetricsProvider>
             </GlobalVoiceInputControl>
+            <WolfBudHost navigate={linkToAppPath} />
             <OverlayPortalHost />
           </SafeAreaProvider>
         </KeyboardProvider>

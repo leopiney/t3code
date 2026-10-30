@@ -24,6 +24,7 @@ import {
   type ProviderInstanceId,
   PullRequestMergeMethod,
   type SidebarProjectGroupingMode,
+  VoiceAgentSpeakMode,
 } from "@t3tools/contracts";
 import { ToolCallVisibility } from "@t3tools/contracts/settings";
 import type { AndroidNavigationStyle } from "../lib/androidNavigationStyle";
@@ -125,6 +126,7 @@ const ThreadProject = Schema.Struct({
   projectId: Schema.NonEmptyString,
 });
 const isThreadProject = Schema.is(ThreadProject);
+const isVoiceAgentSpeakMode = Schema.is(VoiceAgentSpeakMode);
 
 export interface Preferences {
   readonly readAloud?: ReadAloudSettings;
@@ -195,6 +197,8 @@ export interface Preferences {
   readonly workspaceSelections?: WorkspaceSelections;
   readonly pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
   readonly issueSavedViews?: ReadonlyArray<IssueSavedView>;
+  readonly wolfBudEnabled?: boolean;
+  readonly wolfBudSpeaks?: VoiceAgentSpeakMode;
 }
 
 export class MobilePreferencesLoadError extends Schema.TaggedError<MobilePreferencesLoadError>()(
@@ -297,6 +301,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     workspaceSelections?: WorkspaceSelections;
     pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
     issueSavedViews?: ReadonlyArray<IssueSavedView>;
+    wolfBudEnabled?: boolean;
+    wolfBudSpeaks?: VoiceAgentSpeakMode;
   } = {};
 
   if (isReadAloudSettings(parsed.readAloud)) preferences.readAloud = parsed.readAloud;
@@ -518,6 +524,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (Array.isArray(parsed.issueSavedViews)) {
     preferences.issueSavedViews = parsed.issueSavedViews.filter(isIssueSavedView);
+  }
+  if (typeof parsed.wolfBudEnabled === "boolean") {
+    preferences.wolfBudEnabled = parsed.wolfBudEnabled;
+  }
+  if (isVoiceAgentSpeakMode(parsed.wolfBudSpeaks)) {
+    preferences.wolfBudSpeaks = parsed.wolfBudSpeaks;
   }
   return preferences;
 }

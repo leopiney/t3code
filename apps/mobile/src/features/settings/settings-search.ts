@@ -121,6 +121,14 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`pin`,
     msg({ context: "settings search keyword" })`pinned projects`,
   ],
+  SettingsVoiceAgent: [
+    "wolfbud",
+    "elevenlabs",
+    msg("voice agent", { $context: "settings search keyword" }),
+    msg("api key", { $context: "settings search keyword" }),
+    msg("call", { $context: "settings search keyword" }),
+    msg("speak", { $context: "settings search keyword" }),
+  ],
   SettingsOrganization: [
     msg({ context: "settings search keyword" })`language`,
     msg({ context: "settings search keyword" })`locale`,

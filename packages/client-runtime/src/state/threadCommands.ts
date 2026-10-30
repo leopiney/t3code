@@ -666,42 +666,51 @@ export function createThreadEnvironmentAtoms<R, E>(
     mcpSignedInAtom,
     snapshotAtom: optimistic.snapshotAtom,
     pendingThreadIdsAtom: optimistic.pendingThreadIdsAtom,
-    pendingSyncAtom: triage.pendingSyncAtom,
-    // Queued inside the optimistic update, so it stays shown until the queued entry replaces it.
-    settle: optimistic.wrap(
-      triage.queueWhenOffline(commands.settle, () => ({ type: "settle" as const })),
-      (thread, _input, now, accepted) => applySettle(thread, now, accepted),
+    settle: optimistic.wrap(commands.settle, (thread, _input, now, accepted) =>
+      !accepted &&
+      (thread.pendingRuntimeRequest !== null ||
+        ["preparing", "queued", "starting", "running", "waiting"].includes(thread.status))
+        ? thread
+        : {
+            ...thread,
+            pendingRuntimeRequest: null,
+            settledOverride: "settled",
+            settledAt: thread.settledOverride === "settled" ? (thread.settledAt ?? now) : now,
+            settledNote: thread.settledOverride === "settled" ? (thread.settledNote ?? null) : null,
+            unsettledAt: null,
+            activeOrderKey: null,
+            pinnedAt: null,
+            pinOrderKey: null,
+            snoozedAt: null,
+            snoozedUntil: null,
+          },
     ),
-    unsettle: triage.cancelQueued(
-      optimistic.wrap(commands.unsettle, (thread, input, now) => ({
-        ...thread,
-        settledOverride: input.reason === "user" ? "active" : null,
-        settledAt: null,
-        unsettledAt:
-          thread.settledOverride === "active"
-            ? (thread.unsettledAt ?? null)
-            : input.restoreUnsettledAt === undefined
-              ? now
-              : input.restoreUnsettledAt === null
-                ? null
-                : DateTime.makeUnsafe(input.restoreUnsettledAt),
-      })),
-      "settle",
-    ),
-    snooze: optimistic.wrap(
-      triage.queueWhenOffline(commands.snooze, (input) => ({
-        type: "snooze" as const,
-        snoozedUntil: input.snoozedUntil,
-      })),
-      (thread, input, now, accepted) => applySnooze(thread, input.snoozedUntil, now, accepted),
-    ),
-    unsnooze: triage.cancelQueued(
-      optimistic.wrap(commands.unsnooze, (thread) => ({
-        ...thread,
-        snoozedUntil: null,
-        snoozedAt: null,
-      })),
-      "snooze",
+    unsettle: optimistic.wrap(commands.unsettle, (thread, input, now) => ({
+      ...thread,
+      settledOverride: input.reason === "user" ? "active" : null,
+      settledAt: null,
+      settledNote: null,
+      unsettledAt:
+        thread.settledOverride === "active"
+          ? (thread.unsettledAt ?? null)
+          : input.restoreUnsettledAt === undefined
+            ? now
+            : input.restoreUnsettledAt === null
+              ? null
+              : DateTime.makeUnsafe(input.restoreUnsettledAt),
+    })),
+    snooze: optimistic.wrap(commands.snooze, (thread, input, now, accepted) =>
+      (!accepted &&
+        ((thread.pendingRuntimeRequest !== null &&
+          thread.pendingRuntimeRequest.kind !== "user_input") ||
+          ["preparing", "queued", "starting"].includes(thread.status))) ||
+      !(Date.parse(input.snoozedUntil) > DateTime.toEpochMillis(now))
+        ? thread
+        : {
+            ...thread,
+            snoozedUntil: DateTime.makeUnsafe(input.snoozedUntil),
+            snoozedAt: now,
+          },
     ),
     setAutoSettle: optimistic.wrap(commands.setAutoSettle, (thread, input, now) => ({
       ...thread,
@@ -715,6 +724,7 @@ export function createThreadEnvironmentAtoms<R, E>(
         ? {
             settledOverride: "active" as const,
             settledAt: null,
+            settledNote: null,
             unsettledAt: now,
           }
         : {}),

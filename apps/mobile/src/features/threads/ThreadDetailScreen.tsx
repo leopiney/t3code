@@ -883,8 +883,10 @@ function ThreadDetailBody(
           ? gt({ context: "thread state" })`Snoozed`
           : gt`Snoozed, ${{ time: wake }} left`
         : settled
-          ? gt({ context: "thread state" })`Settled`
-          : gt`Woke from snooze`,
+          ? props.selectedThread.settledNote
+            ? gt("Settled: {note}", { note: props.selectedThread.settledNote })
+            : gt("Settled", { $context: "thread state" })
+          : gt("Woke from snooze"),
       action: {
         label: statusPending
           ? lifecycleSnoozed

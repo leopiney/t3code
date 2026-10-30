@@ -554,22 +554,9 @@ const OrchestrationV2LastTitleRegeneration = Schema.Struct({
   completedAt: Schema.DateTimeUtc,
 });
 
-export const WORKSPACE_MISSING_ERROR_CODE = "t3_workspace_missing";
-
-const MISSING_WORKSPACE_MESSAGE_PREFIX =
-  "This thread's workspace folder no longer exists or is not a directory: ";
-const LEGACY_MISSING_WORKSPACE_MESSAGE_SUFFIX =
-  ". Restore the folder at this path before retrying.";
-
-export const missingWorkspaceMessage = (cwd: string) => MISSING_WORKSPACE_MESSAGE_PREFIX + cwd;
-
-export function missingWorkspacePath(message: string | null | undefined): string | undefined {
-  if (!message?.startsWith(MISSING_WORKSPACE_MESSAGE_PREFIX)) return undefined;
-  const cwd = message.slice(MISSING_WORKSPACE_MESSAGE_PREFIX.length);
-  return cwd.endsWith(LEGACY_MISSING_WORKSPACE_MESSAGE_SUFFIX)
-    ? cwd.slice(0, -LEGACY_MISSING_WORKSPACE_MESSAGE_SUFFIX.length)
-    : cwd;
-}
+/** The short closing note a settled thread shows, such as "done" or "wrapped up". */
+export const ThreadSettledNote = TrimmedNonEmptyString.check(Schema.isMaxLength(280));
+export type ThreadSettledNote = typeof ThreadSettledNote.Type;
 
 // A group is joined across environments by id. A name alone can collide on unrelated machines.
 export const ThreadGroup = Schema.Struct({
@@ -624,6 +611,7 @@ export const OrchestrationV2AppThread = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   unsettledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
+  settledNote: Schema.optional(Schema.NullOr(ThreadSettledNote)),
   snoozedUntil: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   snoozedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   lastSnoozeWakeAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
@@ -2697,6 +2685,7 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   settledOverride: Schema.NullOr(Schema.Literals(["settled", "active"])),
   settledAt: Schema.NullOr(Schema.DateTimeUtc),
   unsettledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
+  settledNote: Schema.optional(Schema.NullOr(ThreadSettledNote)),
   snoozedUntil: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   snoozedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),
@@ -3780,6 +3769,7 @@ export const OrchestrationV2Command = Schema.Union([
     threadId: ThreadId,
     expectedLatestRunId: Schema.optional(RunId),
     settledAt: Schema.optional(Schema.DateTimeUtc),
+    note: Schema.optional(ThreadSettledNote),
   }),
   /** Rejects changes since snapshotAt or any explicit settled override to preserve user actions. */
   Schema.Struct({

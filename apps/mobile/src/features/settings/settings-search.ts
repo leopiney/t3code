@@ -127,6 +127,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg("frog", { $context: "settings search keyword" }),
     msg("capybara", { $context: "settings search keyword" }),
     msg("axolotl", { $context: "settings search keyword" }),
+    msg("background", { $context: "settings search keyword" }),
     "elevenlabs",
     msg("voice agent", { $context: "settings search keyword" }),
     msg("api key", { $context: "settings search keyword" }),

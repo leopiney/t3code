@@ -25,6 +25,9 @@ import { serverEnvironment } from "./state/server";
 import { useEnvironmentScope } from "./state/session";
 import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
+import { isHtmlDocumentPath } from "@t3tools/shared/filePreview";
+import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
+import { useRemoteOpenResolution } from "./remoteOpen";
 import { toastManager } from "./components/ui/toast";
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages } from "gt-react";
@@ -70,19 +73,26 @@ export interface FileContextMenuCapabilities {
   readonly editorIds: ReadonlyArray<EditorId>;
 }
 
+export function fileContextMenuOpensInBrowser(filePath: string, localExec: boolean): boolean {
+  return localExec && isHtmlDocumentPath(filePath);
+}
+
 function buildFileContextMenuItems(input: {
   readonly hasAbsolutePath: boolean;
   readonly capabilities: FileContextMenuCapabilities;
   readonly editorIcons: ReadonlyMap<EditorId, string>;
   readonly resolve: MessageResolver;
+  readonly opensInBrowser: boolean;
 }): readonly ContextMenuItem<FileContextMenuAction>[] {
   if (!input.hasAbsolutePath) return [];
   const items: ContextMenuItem<FileContextMenuAction>[] = [];
   if (input.capabilities.canOpenDefault) {
     items.push({
       id: "open",
-      label: input.resolve(msg({ context: "verb, opens a file" })`Open`),
-      icon: "pencil",
+      label: input.opensInBrowser
+        ? input.resolve(msg("Open in browser"))
+        : input.resolve(msg("Open", { $context: "verb, opens a file" })),
+      icon: input.opensInBrowser ? "globe" : "pencil",
     });
   }
   if (input.capabilities.revealLabel !== undefined) {
@@ -114,6 +124,12 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const resolve = useMessages();
+  const remoteOpen = useRemoteOpenResolution(environmentId);
+  const opensInBrowserFor = (target: FileContextMenuTarget) =>
+    fileContextMenuOpensInBrowser(
+      resolveFileContextMenuAbsolutePath(target) ?? target.filePath,
+      remoteOpen.isResolved && remoteOpen.state.mode === "local-exec",
+    );
 
   const remoteOpen = useRemoteOpenResolution(environmentId);
   const remoteCapableEditors = useRemoteCapableEditors();
@@ -206,6 +222,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
       capabilities,
       editorIcons,
       resolve,
+      opensInBrowser: opensInBrowserFor(target),
     });
     if (items.length === 0 || api === undefined) return;
     const clicked = await api.contextMenu.show(items, position, source);
@@ -220,6 +237,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
         capabilities,
         editorIcons,
         resolve,
+        opensInBrowser: opensInBrowserFor(target),
       }),
     capabilities,
     activate,

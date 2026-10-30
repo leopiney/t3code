@@ -4,6 +4,8 @@ import {
   isLocalEditorFileHref,
   resolveInlineCodeFileLinkMeta,
   resolveMarkdownFileLinkMeta,
+  rewriteMarkdownFileUriHref,
+  shouldOpenMarkdownFileInSystemBrowser,
 } from "./markdown-links";
 import {
   markdownFileCopyPaths,
@@ -39,6 +41,43 @@ describe("isLocalEditorFileHref", () => {
     ]) {
       expect(isLocalEditorFileHref(href), href).toBe(false);
     }
+  });
+});
+
+describe("shouldOpenMarkdownFileInSystemBrowser", () => {
+  it("opens an html file that has no line target", () => {
+    expect(shouldOpenMarkdownFileInSystemBrowser({ path: "/tmp/Report.HTML" })).toBe(true);
+    expect(shouldOpenMarkdownFileInSystemBrowser({ path: "notes.htm" })).toBe(true);
+    expect(shouldOpenMarkdownFileInSystemBrowser({ path: "/tmp/page.html?v=1" })).toBe(true);
+  });
+
+  it("keeps line targets and other documents out of the system browser", () => {
+    expect(shouldOpenMarkdownFileInSystemBrowser({ path: "/tmp/page.html", line: 12 })).toBe(false);
+    expect(shouldOpenMarkdownFileInSystemBrowser({ path: "/tmp/page.html:12" })).toBe(false);
+    expect(shouldOpenMarkdownFileInSystemBrowser({ path: "/tmp/page.html#L4" })).toBe(false);
+    expect(shouldOpenMarkdownFileInSystemBrowser({ path: "/tmp/page.pdf" })).toBe(false);
+    expect(shouldOpenMarkdownFileInSystemBrowser({ path: "/tmp/page.xhtml" })).toBe(false);
+  });
+});
+
+describe("rewriteMarkdownFileUriHref", () => {
+  it("normalizes file uri hrefs for windows drive paths", () => {
+    expect(
+      rewriteMarkdownFileUriHref(
+        "file:///D:/Programme/t3code/apps/web/src/components/chat/OpenInPicker.tsx#L69",
+      ),
+    ).toBe("D:/Programme/t3code/apps/web/src/components/chat/OpenInPicker.tsx#L69");
+  });
+
+  it("keeps the scheme when only it marks the path as a file", () => {
+    const href = "file:///nix/store/test/bin/tool#L10-L20";
+    expect(rewriteMarkdownFileUriHref(href)).toBe(href);
+    expect(resolveMarkdownFileLinkMeta(href, "/repo")).toMatchObject({
+      targetPath: "/nix/store/test/bin/tool:10",
+      line: 10,
+      endLine: 20,
+    });
+    expect(resolveMarkdownFileLinkMeta("/nix/store/test/bin/tool#L10-L20", "/repo")).toBeNull();
   });
 });
 

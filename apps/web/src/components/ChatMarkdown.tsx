@@ -3,6 +3,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { clientHostEnvironmentAtom } from "../state/clientHostEnvironment";
+import { isHtmlDocumentPath } from "@t3tools/shared/filePreview";
 import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@t3tools/shared/fileLinks";
 import {
   isMarkdownFileLinkLabel,
@@ -1126,6 +1127,21 @@ function useChatMarkdownState(
         onOpenInBrowser={
           canPreviewFiles && isBrowserPreviewFile(fileLinkMeta.filePath)
             ? () => openMarkdownFileInPreview(fileLinkMeta.filePath)
+            : undefined
+        }
+        onOpenInSystemBrowser={
+          canUseShellActions &&
+          environmentId !== null &&
+          availableEditors.includes("file-manager") &&
+          fileLinkMeta.line === undefined &&
+          isHtmlDocumentPath(fileLinkMeta.filePath)
+            ? async () => {
+                const hostPath = (await resolveHostPath()).absolutePath;
+                return openInEditor({
+                  environmentId,
+                  input: { cwd: hostPath, editor: "file-manager" },
+                });
+              }
             : undefined
         }
       />

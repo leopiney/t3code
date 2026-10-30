@@ -3,7 +3,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { isThemeColor, themeColorToHex, type ThemeColorRole } from "../../themePalette";
 import { cn } from "../../lib/utils";
-import { hexToHsv, hsvToHex, type HsvColor } from "../../lib/color";
+import { hexToHsv, hsvToHex, parseHexColor, type HsvColor } from "@t3tools/shared/color";
 import { ColorHueSlider, ColorSaturationValuePlane } from "../ui/color-picker";
 import { Input } from "../ui/input";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -30,6 +30,9 @@ export function getThemeRoleLabel(role: ThemeColorRole, resolve: MessageResolver
   if (label) return resolve(label);
   return role.replace(/([A-Z])/g, " $1").replace(/^./, (character) => character.toUpperCase());
 }
+
+const SPECTRUM_RING =
+  "conic-gradient(#ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)";
 
 function themePickerAlphaSuffix(value: string): string {
   const normalized = themeColorToHex(value) ?? "";
@@ -148,11 +151,11 @@ function ThemeColorPickerPanel({
 
   const handleHexChange = (nextValue: string) => {
     setHexDraft(nextValue);
-    if (!/^#[0-9a-f]{6}$/i.test(nextValue)) return;
-    const nextHsv = hexToHsv(nextValue);
-    setHsv(nextHsv);
-    setRgbDraft(themeRgbValue(nextValue));
-    onChange(nextValue.toLowerCase() + alphaSuffix);
+    const nextColor = parseHexColor(nextValue);
+    if (!nextColor) return;
+    setHsv(hexToHsv(nextColor));
+    setRgbDraft(themeRgbValue(nextColor));
+    onChange(nextColor + alphaSuffix);
   };
 
   const handleRgbChange = (nextValue: string) => {
@@ -253,6 +256,7 @@ export function ThemeColorPicker({
   onEditStart,
   onEditCancel,
   onInteract,
+  spectrum = false,
 }: {
   label: string;
   value: string;
@@ -260,6 +264,8 @@ export function ThemeColorPicker({
   onEditStart?: () => void;
   onEditCancel?: () => void;
   onInteract?: () => void;
+  /** Rings the swatch in a hue wheel, for when it sits beside preset swatches. */
+  spectrum?: boolean;
 }) {
   const gt = useGT();
   const [committer] = useState(createFrameCommitter);
@@ -290,27 +296,39 @@ export function ThemeColorPicker({
         if (cancelledRef.current) onEditCancel?.();
       }}
     >
-      <SharedTooltipTrigger
-        render={
-          <PopoverTrigger
-            render={
-              <button
-                aria-label={gt`Choose ${{ label }} color`}
-                className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/30 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                onFocus={onInteract}
-                onPointerDown={onInteract}
-                type="button"
-              >
-                <span
-                  className="absolute inset-0 rounded-full shadow-sm"
-                  style={{ backgroundColor: value }}
-                />
-              </button>
-            }
-          />
-        }
-        label={gt`Choose ${{ label }} color`}
-      />
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <button
+                  aria-label={gt("Choose {label} color", { label })}
+                  className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/30 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  onFocus={onInteract}
+                  onPointerDown={onInteract}
+                  type="button"
+                >
+                  {spectrum ? (
+                    <span
+                      aria-hidden
+                      className="absolute inset-0 rounded-full"
+                      style={{ background: SPECTRUM_RING }}
+                    />
+                  ) : null}
+                  <span
+                    className={cn(
+                      "absolute rounded-full shadow-sm",
+                      spectrum ? "inset-[3px]" : "inset-0",
+                    )}
+                    style={{ backgroundColor: value }}
+                  />
+                </button>
+              }
+            />
+          }
+        />
+        <TooltipPopup side="top">{gt("Choose {label} color", { label })}</TooltipPopup>
+      </Tooltip>
       <PopoverPopup
         align="end"
         padding="none"

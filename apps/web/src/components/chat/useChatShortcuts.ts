@@ -189,7 +189,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       readContext: getShortcutContext,
     });
     if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
-    // Code blocks, citation comments, and legacy Plan mode keep Shift+Tab.
+    // Code blocks and citation comments keep Shift+Tab.
     if (isBareShiftTab(event) && input.composerRef.current?.ownsShiftTab() === true) return;
     const run =
       input.commands[command] ??

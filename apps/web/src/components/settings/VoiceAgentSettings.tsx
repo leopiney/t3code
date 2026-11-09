@@ -362,8 +362,7 @@ function ElevenLabsSettings({ environment }: { readonly environment: Environment
         description={
           <>
             Kept on {environment.label}. Calls go through a connected environment that has a key and
-            lets this device call, primary first. Clients only see whether it is set. The key needs
-            ElevenLabs Agents access.{" "}
+            lets this device call, the primary one first. Give the key access to ElevenLabs Agents.{" "}
             <InlineButton
               tone="muted"
               render={

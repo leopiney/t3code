@@ -14,15 +14,9 @@ import {
 } from "@t3tools/client-runtime/voice/host";
 import { VoiceSession } from "@t3tools/client-runtime/voice/session";
 import type { VoiceCallToken, VoiceTransport } from "@t3tools/client-runtime/voice/types";
-import {
-  MessageId,
-  VoiceAgentError,
-  type EnvironmentId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { VoiceAgentError, type EnvironmentId, type ScopedThreadRef } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 
-import { uuidv4 } from "../../lib/uuid";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { mobilePreferencesAtom } from "../../state/preferences";
 import { environmentPresentations } from "../../state/presentation";
@@ -34,8 +28,8 @@ import {
   threadEnvironment,
 } from "../../state/threads";
 import { voiceCallCandidatesAtom, voiceEnvironment } from "../../state/voice";
+import { voiceNewThreadModel } from "./voiceNewThreadModel";
 import { voiceOpenThreadAtom } from "./voiceOpenThread";
-import { startVoiceThread } from "./voiceStartThread";
 
 /** Mints the call token on the connected environment `selectVoiceEnvironment` picks. */
 async function createCallToken(): Promise<VoiceCallToken> {
@@ -89,11 +83,10 @@ export function createMobileVoiceSession(input: {
       ...createVoiceThreadActions({
         registry: appAtomRegistry,
         commands: threadEnvironment,
-        newMessageId: () => MessageId.make(uuidv4()),
-        creationSource: "mobile",
+        callMcpTool: voiceEnvironment.callMcpTool,
       }),
       openThread: (ref) => input.navigate(threadHref(ref)),
-      startThread: startVoiceThread,
+      newThreadModel: voiceNewThreadModel,
     },
     animal: () => {
       const preferences = appAtomRegistry.get(mobilePreferencesAtom);

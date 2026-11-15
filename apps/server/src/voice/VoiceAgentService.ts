@@ -22,6 +22,7 @@ import { HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/h
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { VOICE_AGENT_NAME, VOICE_AGENT_TOOLS, voiceAgentFields } from "./voiceAgentDefinition.ts";
+import * as VoiceMcpTools from "./VoiceMcpTools.ts";
 
 const ELEVENLABS_API = "https://api.elevenlabs.io/v1";
 const REQUEST_TIMEOUT = "15 seconds";
@@ -37,10 +38,7 @@ const SavedAgent = Schema.Struct({
 });
 const decodeSavedAgent = Schema.decodeUnknownOption(Schema.fromJsonString(SavedAgent));
 const encodeSavedAgent = Schema.encodeSync(Schema.fromJsonString(SavedAgent));
-const DEFINITION_JSON = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown))({
-  tools: VOICE_AGENT_TOOLS,
-  agent: voiceAgentFields([]),
-});
+const encodeDefinition = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
 const PageInfo = {
   has_more: Schema.optional(Schema.Boolean),
@@ -127,7 +125,10 @@ const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const sha256 = (value: string) =>
     Effect.sync(() => NodeCrypto.createHash("sha256").update(value).digest("hex"));
-  const definitionHash = (yield* sha256(DEFINITION_JSON)).slice(0, 12);
+  const tools = [...VOICE_AGENT_TOOLS, ...(yield* VoiceMcpTools.VoiceMcpTools).definitions];
+  const definitionHash = (yield* sha256(
+    encodeDefinition({ tools, agent: voiceAgentFields([]) }),
+  )).slice(0, 12);
   // The agent is shared by every T3 server on the key, so it carries which definition it holds.
   const definitionTag = `${DEFINITION_TAG_PREFIX}${definitionHash}`;
   const keyFingerprint = (apiKey: string) =>
@@ -249,7 +250,7 @@ const make = Effect.gen(function* () {
   const upsertTools = Effect.fn("VoiceAgentService.upsertTools")(function* (apiKey: string) {
     const existing = yield* listAll(apiKey, "/convai/tools", ToolsPage, (page) => page.tools);
     const idsByName = new Map(existing.map((tool) => [tool.tool_config?.name, tool.id]));
-    return yield* Effect.forEach(VOICE_AGENT_TOOLS, (tool) => {
+    return yield* Effect.forEach(tools, (tool) => {
       const body = { tool_config: tool };
       const id = idsByName.get(tool.name);
       return id === undefined

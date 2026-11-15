@@ -515,7 +515,13 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
-import { VoiceAgentError, VoiceCreateCallTokenResult, VoiceSyncAgentResult } from "./voice.ts";
+import {
+  VoiceAgentError,
+  VoiceCallMcpToolInput,
+  VoiceCallMcpToolResult,
+  VoiceCreateCallTokenResult,
+  VoiceSyncAgentResult,
+} from "./voice.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -776,6 +782,7 @@ export const WS_METHODS = {
 
   voiceCreateCallToken: "voice.createCallToken",
   voiceSyncAgent: "voice.syncAgent",
+  voiceCallMcpTool: "voice.callMcpTool",
 
   subscribeVcsStatus: "subscribeVcsStatus",
   subscribeVcsBranch: "subscribeVcsBranch",
@@ -2706,6 +2713,12 @@ const WsVoiceSyncAgentRpc = Rpc.make(WS_METHODS.voiceSyncAgent, {
   error: Schema.Union([VoiceAgentError, ServerSettingsError, EnvironmentAuthorizationError]),
 });
 
+const WsVoiceCallMcpToolRpc = Rpc.make(WS_METHODS.voiceCallMcpTool, {
+  payload: VoiceCallMcpToolInput,
+  success: VoiceCallMcpToolResult,
+  error: EnvironmentAuthorizationError,
+});
+
 export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthorization>()(
   "t3/contracts/RpcScopeAuthorization",
   { error: EnvironmentAuthorizationError },
@@ -2965,6 +2978,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeResourceTelemetryRpc,
   WsVoiceCreateCallTokenRpc,
   WsVoiceSyncAgentRpc,
+  WsVoiceCallMcpToolRpc,
   WsOrchestrationV2DispatchCommandRpc,
   WsOrchestrationV2GetWorkflowScriptRpc,
   WsOrchestrationV2GetNativeChildWorkRpc,

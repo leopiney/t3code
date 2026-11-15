@@ -15,6 +15,10 @@ export const voiceEnvironment = {
     label: "voice agent setup",
     tag: WS_METHODS.voiceSyncAgent,
   }),
+  callMcpTool: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "voice MCP tool",
+    tag: WS_METHODS.voiceCallMcpTool,
+  }),
 };
 
 /**

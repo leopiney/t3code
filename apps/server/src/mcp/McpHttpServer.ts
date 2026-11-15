@@ -1954,3 +1954,55 @@ export const layer = layerMcpTransport(
     Layer.provide(ToolFailures.layer),
   ),
 );
+
+const IN_PROCESS_CLIENT_INFO = { name: "T3 Code in-process client", version: packageJson.version };
+
+/**
+ * What /mcp serves, called in-process by a client the server already authenticated, such as the
+ * voice agent's WebSocket session. Calls pass through the same `McpToolAccess` checks.
+ */
+export class McpInProcessTools extends Context.Service<
+  McpInProcessTools,
+  {
+    readonly tools: ReadonlyArray<McpSchema.Tool>;
+    readonly call: (
+      scope: McpInvocationContext.McpInvocationScope,
+      request: { readonly name: string; readonly arguments: Record<string, unknown> },
+    ) => Effect.Effect<McpSchema.CallToolResult, McpSchema.McpErrorBase>;
+  }
+>()("t3/mcp/McpHttpServer/McpInProcessTools") {}
+
+/** Provide the /mcp layer: these are its tools, not a second registration of them. */
+export const layerInProcessTools = Layer.effect(
+  McpInProcessTools,
+  Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const client = McpSchema.McpServerClient.of({
+      clientId: 0,
+      protocolVersion: "2025-06-18",
+      clientCapabilities: {},
+      clientInfo: IN_PROCESS_CLIENT_INFO,
+      initializePayload: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: IN_PROCESS_CLIENT_INFO,
+      },
+      // In-process callers can't answer elicitation or sampling.
+      getClient: Effect.die("An in-process MCP caller cannot answer client requests."),
+    });
+    return McpInProcessTools.of({
+      get tools() {
+        return server.tools.map(({ tool }) => tool);
+      },
+      // Untraced: callers own the span, and each tool already gets `mcp.tool.<name>`.
+      call: Effect.fnUntraced(function* (scope, request) {
+        return yield* server
+          .callTool({ name: request.name, arguments: request.arguments })
+          .pipe(
+            Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+            Effect.provideService(McpSchema.McpServerClient, client),
+          );
+      }),
+    });
+  }),
+);

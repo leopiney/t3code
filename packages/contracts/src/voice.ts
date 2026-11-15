@@ -2,18 +2,54 @@ import * as Schema from "effect/Schema";
 
 import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 
-/** The voice agent's client tools. The server's agent definition and the client handlers both key on these. */
+/**
+ * The voice agent's own client tools: what only the call can do (its update queue, the user's
+ * screen, answering what the user heard). Everything else goes through `VOICE_MCP_TOOLS`.
+ */
 export const VOICE_AGENT_TOOL_NAMES = {
-  sendToThread: "t3_send_to_thread",
-  stopThread: "t3_stop_thread",
   answerRequest: "t3_answer_request",
-  readThread: "t3_read_thread",
   nextUpdate: "t3_next_update",
   openThread: "t3_open_thread",
-  startThread: "t3_start_thread",
 } as const;
 export type VoiceAgentToolName =
   (typeof VOICE_AGENT_TOOL_NAMES)[keyof typeof VOICE_AGENT_TOOL_NAMES];
+
+/**
+ * The T3 MCP tools the voice agent calls, through `voice.callMcpTool` on the environment that
+ * owns the thread or project. `write` tools wait for the user to have spoken. `thread` tools take
+ * `threadId`, which may be a snapshot handle and defaults to the open thread.
+ */
+export const VOICE_MCP_TOOLS = {
+  t3_project_list: { write: false, thread: false },
+  t3_project_read: { write: false, thread: false },
+  t3_thread_list: { write: false, thread: false },
+  t3_thread_search: { write: false, thread: false },
+  t3_thread_read: { write: false, thread: true },
+  t3_thread_configure: { write: false, thread: true },
+  t3_worktree_list: { write: false, thread: true },
+  t3_thread_launch: { write: true, thread: false },
+  t3_thread_send: { write: true, thread: true },
+  t3_thread_interrupt: { write: true, thread: true },
+  t3_thread_update: { write: true, thread: true },
+  t3_thread_organize: { write: true, thread: true },
+} as const satisfies Record<string, { readonly write: boolean; readonly thread: boolean }>;
+export type VoiceMcpToolName = keyof typeof VOICE_MCP_TOOLS;
+export const VoiceMcpToolName = Schema.Literals(
+  Object.keys(VOICE_MCP_TOOLS) as [VoiceMcpToolName, ...Array<VoiceMcpToolName>],
+);
+
+export const VoiceCallMcpToolInput = Schema.Struct({
+  name: VoiceMcpToolName,
+  arguments: Schema.Record(Schema.String, Schema.Unknown),
+});
+export type VoiceCallMcpToolInput = typeof VoiceCallMcpToolInput.Type;
+
+/** The tool's text content, as the voice agent reads it. */
+export const VoiceCallMcpToolResult = Schema.Struct({
+  text: Schema.String,
+  isError: Schema.Boolean,
+});
+export type VoiceCallMcpToolResult = typeof VoiceCallMcpToolResult.Type;
 
 /** What T3Bud says aloud without being asked: everything, only what needs the user, or nothing. */
 export const VoiceAgentSpeakMode = Schema.Literals(["all", "needs", "none"]);

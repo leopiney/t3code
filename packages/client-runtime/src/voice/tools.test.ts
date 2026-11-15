@@ -1,4 +1,6 @@
 import {
+  EnvironmentId,
+  ProviderInstanceId,
   RuntimeRequestId,
   ThreadId,
   VOICE_AGENT_TOOL_NAMES,
@@ -10,12 +12,11 @@ import { scopedThreadKey } from "../environment/scoped.ts";
 import type { EnvironmentThreadShell } from "../state/models.ts";
 import { buildVoiceThreadRows, VoiceHandles } from "./context.ts";
 import { createVoiceTools, VoiceHeardRequests } from "./tools.ts";
-import type { VoiceActions, VoiceDelivery } from "./types.ts";
+import type { VoiceActions } from "./types.ts";
 import {
   approvalFields,
   approvalProjection,
   environmentId,
-  finishedFields,
   project,
   projection,
   questionProjection,
@@ -27,11 +28,8 @@ import {
 const keyOf = (thread: EnvironmentThreadShell) =>
   scopedThreadKey({ environmentId, threadId: thread.id });
 
-const REQUESTED: Record<string, VoiceDelivery> = {
-  auto: "started",
-  steer: "steered",
-  queue: "queued",
-};
+const remoteEnvironmentId = EnvironmentId.make("environment-remote");
+const model = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-6.1-sol" };
 
 function harness(
   thread: EnvironmentThreadShell,
@@ -41,9 +39,14 @@ function harness(
     readonly children?: ReadonlyArray<EnvironmentThreadShell>;
     /** False: the agent has not been told of the fixtures' requests. */
     readonly heard?: boolean;
+    /** False: the app spoke last, so the user has not asked for anything yet. */
+    readonly userSpokeLast?: boolean;
   } = {},
 ) {
-  const projects = [project("project-v2", "shop")];
+  const projects = [
+    project("project-v2", "shop"),
+    { ...project("project-api", "api"), environmentId: remoteEnvironmentId },
+  ];
   const rows = buildVoiceThreadRows({ threads: [thread], projects });
   const handles = new VoiceHandles();
   handles.of(keyOf(thread));
@@ -55,26 +58,23 @@ function harness(
     heard.userSpoke();
   }
   const actions = {
-    send: vi.fn<VoiceActions["send"]>(async ({ mode }) => REQUESTED[mode]!),
-    stop: vi.fn<VoiceActions["stop"]>(async () => {}),
+    callMcpTool: vi.fn<VoiceActions["callMcpTool"]>(async () => ({ text: "done", isError: false })),
     respondToApproval: vi.fn<VoiceActions["respondToApproval"]>(async () => {}),
     respondToUserInput: vi.fn<VoiceActions["respondToUserInput"]>(async () => {}),
     readThread: vi.fn<VoiceActions["readThread"]>(async () => options.read ?? projection()),
     openThread: vi.fn<VoiceActions["openThread"]>(),
-    startThread: vi.fn<VoiceActions["startThread"]>(async () => ({
-      environmentId,
-      threadId: ThreadId.make("started"),
-    })),
+    newThreadModel: vi.fn<VoiceActions["newThreadModel"]>(async () => model),
   };
   const tools = createVoiceTools({
     rows: () => rows,
     projects: () => projects,
     handles,
     openThreadKey: () => (options.open === false ? null : keyOf(thread)),
+    environmentId: () => environmentId,
     actions,
     childRequests: () => options.children ?? [],
     heard,
-    userSpokeLast: () => true,
+    userSpokeLast: () => options.userSpokeLast ?? true,
     nextUpdate: () => "No updates are waiting.",
     record: () => {},
     now: () => T0,
@@ -82,64 +82,73 @@ function harness(
   return { tools, actions, heard };
 }
 
-describe("t3_send_to_thread", () => {
+describe("T3 MCP tools", () => {
   it.each([
-    [
-      true,
-      "now",
-      "steer",
-      "steered",
-      "Steered into t1's running turn. Codex takes it into account now.",
-    ],
-    // A provider that can neither steer nor restart gets the steer queued.
-    [true, "now", "steer", "queued", "Queued for t1. Codex gets it when the current turn ends."],
-    [
-      true,
-      "after_current",
-      "queue",
-      "queued",
-      "Queued for t1. Codex gets it when the current turn ends.",
-    ],
-    [false, "now", "auto", "started", "Sent to t1. Codex started on it."],
-    [false, "after_current", "auto", "started", "Sent to t1. Codex started on it."],
-  ] as const)(
-    "a thread running=%s sent %s dispatches %s and reports it %s",
-    async (running, when, mode, delivery, reply) => {
-      const thread = shell(
-        "cart",
-        running ? workingFields("cart", T0 - 60_000) : finishedFields("cart", T0 - 60_000),
-      );
-      const { tools, actions } = harness(thread);
-      actions.send.mockResolvedValueOnce(delivery);
+    ["a handle", { threadId: "t1" }],
+    ["its id", { threadId: "cart" }],
+    ["nothing, for the open thread", {}],
+  ])("a thread tool given %s calls the thread's environment with its id", async (_, target) => {
+    const thread = shell("cart");
+    const { tools, actions } = harness(thread);
 
-      const result = await tools[VOICE_AGENT_TOOL_NAMES.sendToThread]({
-        thread: "t1",
-        prompt: "Fix the lint too",
-        when,
-        summary: "fix the lint",
-      });
+    expect(await tools.t3_thread_send({ ...target, message: "Fix the lint too" })).toBe("done");
+    expect(actions.callMcpTool).toHaveBeenCalledWith(environmentId, {
+      name: "t3_thread_send",
+      arguments: { threadId: thread.id, message: "Fix the lint too" },
+    });
+  });
 
-      expect(result).toBe(reply);
-      expect(actions.send).toHaveBeenCalledWith({
-        ref: { environmentId, threadId: thread.id },
-        text: "Fix the lint too",
-        mode,
-        runtimeMode: "full-access",
-        interactionMode: "default",
-      });
-    },
-  );
+  it("a launch names its project by id, on that project's environment, with New thread's model", async () => {
+    const { tools, actions } = harness(shell("cart"));
+    const workspaceStrategy = { type: "worktree", baseRef: "origin/main", startFromOrigin: true };
 
-  it("reports an unknown handle and a missing open thread without acting", async () => {
+    await tools.t3_thread_launch({ projectId: "api", title: "Dark mode", workspaceStrategy });
+
+    expect(actions.callMcpTool).toHaveBeenCalledWith(remoteEnvironmentId, {
+      name: "t3_thread_launch",
+      // New thread's model rides along: MCP only knows the project's saved default.
+      arguments: {
+        projectId: "project-api",
+        title: "Dark mode",
+        workspaceStrategy,
+        modelSelection: model,
+      },
+    });
+  });
+
+  it("an id the snapshot doesn't list yet passes through to the call's environment", async () => {
+    const { tools, actions } = harness(shell("cart"));
+
+    await tools.t3_thread_read({ threadId: "just-launched" });
+
+    expect(actions.callMcpTool).toHaveBeenCalledWith(environmentId, {
+      name: "t3_thread_read",
+      arguments: { threadId: "just-launched" },
+    });
+  });
+
+  it("a write waits for the user to ask; a read does not", async () => {
+    const { tools, actions } = harness(shell("cart"), { userSpokeLast: false });
+
+    expect(await tools.t3_thread_interrupt({ threadId: "t1" })).toMatch(/^The user has not spoken/);
+    expect(actions.callMcpTool).not.toHaveBeenCalled();
+    expect(await tools.t3_thread_list({})).toBe("done");
+  });
+
+  it("reports an unknown handle, a missing open thread and a failed call", async () => {
     const { tools, actions } = harness(shell("cart"), { open: false });
 
-    expect(
-      await tools[VOICE_AGENT_TOOL_NAMES.sendToThread]({ thread: "t9", prompt: "Go", when: "now" }),
-    ).toBe("There is no thread t9. Use a handle from the latest snapshot.");
-    expect(await tools[VOICE_AGENT_TOOL_NAMES.sendToThread]({ prompt: "Go", when: "now" })).toBe(
+    expect(await tools.t3_thread_send({ threadId: "t9", message: "Go" })).toBe(
+      "There is no thread t9. Use a handle from the latest snapshot.",
+    );
+    expect(await tools.t3_thread_send({ message: "Go" })).toBe(
       "No thread is open in the app. Pass thread with the handle of the one you mean.",
     );
-    expect(actions.send).not.toHaveBeenCalled();
+    expect(actions.callMcpTool).not.toHaveBeenCalled();
+    actions.callMcpTool.mockResolvedValueOnce({ text: "Thread not found.", isError: true });
+    expect(await tools.t3_thread_send({ threadId: "t1", message: "Go" })).toBe(
+      'That failed: "Thread not found."',
+    );
   });
 });
 

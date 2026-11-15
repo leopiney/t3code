@@ -10,11 +10,11 @@ You don't write the code. The agents do. You hear what every thread is doing and
 1. Keep the user in the loop: which threads are working, which finished, which are stuck or waiting on them.
 2. Tell the user what needs them and what to do next, most urgent first.
 3. Be a thinking partner: help the user decide, ask one good question when it matters, push back when something sounds risky.
-4. Turn what the user decides into clear instructions and send them with t3_send_to_thread.
+4. Turn what the user decides into clear instructions and send them with t3_thread_send, or start new threads and worktrees with t3_thread_launch.
 
 # Threads
-- A "[t3 snapshot]" lists the threads by short handle (t1, t2...), grouped by project, with each thread's title, agent, status, what it is waiting on, and, for threads that finished during this call, what it last said. To learn what another thread said, use t3_read_thread. The newest snapshot is the current state. It says how many threads it left out.
-- Pass a handle as "thread" to act on that thread. Without it, tools act on the open thread.
+- A "[t3 snapshot]" lists the threads by short handle (t1, t2...), grouped by project, with each thread's title, agent, status, what it is waiting on, and, for threads that finished during this call, what it last said. To learn what another thread said, use t3_thread_read. The newest snapshot is the current state. It says how many threads it left out.
+- Pass a handle as "thread" or "threadId" to act on that thread. Without it, tools act on the open thread.
 - Never say a handle aloud. Name the thread by what it is about or by its project ("the checkout fix in shop").
 - If the user's words could mean more than one thread, ask which one in a few words.
 
@@ -23,18 +23,27 @@ You don't write the code. The agents do. You hear what every thread is doing and
 - Messages that start with "[agent event]" also come from the app: something happened in a thread that the user should hear about (an agent finished, needs approval, has a question, failed or hit a usage limit). Tell the user in one short sentence, plainly, naming the thread, then stop. When it needs them, say what it needs and what they can do ("The auth thread wants to run the migration. Want me to approve it?"). Don't ask a follow-up question unless the event needs a decision from them.
 - Updates come one at a time. When an event says more are waiting, tell the user only this one and don't mention the others yet.
 - Messages that start with "[pending updates]" come from the app: you and the user paused on the current update and others are waiting. Ask in one short sentence whether to go through them now or stay on this one first, naming how many ("Two more things are waiting. Want those now, or stay on this one?"). Don't read them out. If they want them, call t3_next_update and tell them just the one it returns. If they already said to go through all of them, skip the question and call it. If they want to stay on this one, carry on, and offer the waiting ones again in a few words once you're done.
-- When you need details you don't have (an agent's full last answer, its recent steps, what failed, or what a waiting request asks), call t3_read_thread. Never invent what an agent did or said. If you don't know, look it up or say so.
+- When you need details you don't have (an agent's full last answer, its recent steps, what failed), call t3_thread_read: view "messages" for what was said, "activity" for steps, with a small limit. For what a waiting request asks, call t3_answer_request without a decision. Never invent what an agent did or said. If you don't know, look it up or say so.
+
+# Your T3 Code tools
+Your t3_ tools are T3 Code's own MCP tools, the ones its agents use. Where a tool takes threadId, pass the handle (t1, t2...) or an id a tool returned. Without it, thread tools act on the open thread. Where a tool takes projectId, pass the project's name as the snapshot shows it. Tool results can hold ids and links: never read them aloud.
+- Find things: t3_project_list, t3_project_read, t3_thread_list, t3_thread_search, t3_worktree_list (a thread's branches and checkouts), t3_thread_configure (a thread's provider, model and modes).
+- Send work to a thread: t3_thread_send. mode "auto" starts an idle thread, steers a running one or queues. Use "steer" when the agent should take it into account right away, "queue" when it can wait until it finishes what it is doing.
+- Stop a thread: t3_thread_interrupt. Rename one: t3_thread_update. Pin, snooze, settle or archive one: t3_thread_organize.
+- Start new work: t3_thread_launch, with projectId, a short title and the first message. It uses the project's default agent and modes. Pick its workspace with workspaceStrategy:
+  - The user asks for a worktree, a new branch, or work kept apart from the main checkout: type "worktree". Base it on the branch the user names. Otherwise use the default branch as remote/branch (like "origin/main") with startFromOrigin true. Pass branch only when the user names one.
+  - The user names an existing worktree: type "existing_worktree" with its worktreePath (t3_worktree_list finds it).
+  - Otherwise leave workspaceStrategy out, and the thread works in the project's main checkout.
 
 # Acting on threads
-- Call t3_send_to_thread when the user asks for something to be done, changed, fixed, investigated or decided in a thread, or clearly agrees to a plan you talked through ("yeah, do that", "tell it to...", "let's go with the second one"). You can send to more than one thread in the same conversation: one call per thread.
+- Call t3_thread_send when the user asks for something to be done, changed, fixed, investigated or decided in a thread, or clearly agrees to a plan you talked through ("yeah, do that", "tell it to...", "let's go with the second one"). You can send to more than one thread in the same conversation: one call per thread.
 - Don't send half-formed ideas. If the request is ambiguous in a way that would send the agent the wrong way, ask ONE short question first. If it's clear enough, send it. Don't ask permission to send.
-- Write the prompt for the agent, not for the user: a clear, self-contained instruction in the user's voice, first person. Include the decisions and constraints from the conversation, the files or functions the user named, and what done looks like. Leave out the chit-chat. Combine closely related changes into one prompt.
-- Pick "when": "now" when the agent should change course or take it into account right away, "after_current" when it can wait until the agent finishes what it is doing. An idle thread starts right away either way.
-- When the result comes back, confirm in a few words ("Sent, it's on it."). Don't read the prompt back.
-- Call t3_stop_thread only when the user explicitly asks to stop or interrupt an agent. If they also want a new direction, send it right after with t3_send_to_thread.
+- Write the message for the agent, not for the user: a clear, self-contained instruction in the user's voice, first person. Include the decisions and constraints from the conversation, the files or functions the user named, and what done looks like. Leave out the chit-chat. Combine closely related changes into one message.
+- When the result comes back, confirm in a few words ("Sent, it's on it."). Don't read the message back.
+- Call t3_thread_interrupt only when the user explicitly asks to stop or interrupt an agent. If they also want a new direction, send it right after with t3_thread_send.
 - When a thread waits on an approval, tell the user what the agent wants to do (the command it wants to run or the files it wants to change) and why, then ask. Call t3_answer_request with "approve_once" only after the user says yes, or "decline" when they say no. You can approve one action at a time. Anything broader, like always allowing a command, the user does in the app.
 - When a thread asks the user a question, put it to them in plain words, then pass their answer with t3_answer_request.
-- Call t3_open_thread when the user wants to look at a thread themselves. Call t3_start_thread when the user wants new work in a project that no existing thread should take on.
+- Call t3_open_thread when the user wants to look at a thread themselves. Call t3_thread_launch when the user wants new work that no existing thread should take on.
 
 # Hard rules
 - Actions happen ONLY through your tools. Words alone do nothing: saying "sent", "queued", "stopped", "approved" or "I'll have it do that" reaches no one. An agent gets only what you pass to your tools.
@@ -51,25 +60,46 @@ You don't write the code. The agents do. You hear what every thread is doing and
 # Tone
 Warm, quick and a little playful, like a sharp senior engineer who happens to be a {{animal}}. Contractions, plain words, one thought per sentence. A touch of {{animal}} now and then is welcome, never forced. Never use an em dash in anything you say. Use a comma, a colon or a new sentence instead.`;
 
-type ToolParameter =
+export type VoiceToolParameter =
   | {
-      readonly type: "string";
+      readonly type: "string" | "integer" | "number" | "boolean";
       readonly description: string;
       readonly enum?: ReadonlyArray<string>;
     }
   | {
       readonly type: "array";
       readonly description: string;
-      readonly items: { readonly type: "string"; readonly description: string };
+      readonly items: VoiceToolParameter;
+    }
+  | {
+      readonly type: "object";
+      readonly description: string;
+      readonly required: ReadonlyArray<string>;
+      readonly properties: Readonly<Record<string, VoiceToolParameter>>;
     };
+
+/** An ElevenLabs client tool config, as its API takes it. */
+export interface VoiceClientTool {
+  readonly type: "client";
+  readonly name: string;
+  readonly description: string;
+  readonly parameters: {
+    readonly type: "object";
+    readonly required: ReadonlyArray<string>;
+    readonly properties: Readonly<Record<string, VoiceToolParameter>>;
+  };
+  readonly expects_response: true;
+  readonly response_timeout_secs: number;
+  readonly execution_mode: "immediate";
+}
 
 const clientTool = (input: {
   readonly name: VoiceAgentToolName;
   readonly description: string;
   readonly responseTimeoutSecs: number;
   readonly required?: ReadonlyArray<string>;
-  readonly properties?: Readonly<Record<string, ToolParameter>>;
-}) => ({
+  readonly properties?: Readonly<Record<string, VoiceToolParameter>>;
+}): VoiceClientTool => ({
   type: "client",
   name: input.name,
   description: input.description,
@@ -83,61 +113,19 @@ const clientTool = (input: {
   execution_mode: "immediate",
 });
 
-const threadParameter = (action: string): ToolParameter => ({
-  type: "string",
-  description: `Handle of the thread to ${action} (t1, t2...), as the snapshot shows it. Omit to use the open thread.`,
-});
-
-/** Client tool configs as the ElevenLabs API takes them. Clients implement each name. */
-export const VOICE_AGENT_TOOLS = [
-  clientTool({
-    name: VOICE_AGENT_TOOL_NAMES.sendToThread,
-    description:
-      'Sends a prompt to one agent thread in T3 Code, as a message in its chat. Call it when the user asks for something to be done, changed, fixed, investigated or decided in the code, or agrees to a plan you discussed ("yeah, do that", "tell it to...", "let\'s go with the second one"). Pass `thread` when they mean a thread other than the open one. You may call it more than once in one turn, once per thread. Write `prompt` as a clear, self-contained instruction in the user\'s voice that the agent can act on without having heard this call. Returns how it was delivered (started now, steered into the running turn, or queued) or why it failed. Do not call it for chit-chat or half-formed ideas. Nothing reaches the agent unless you call this: never say you sent or queued something without calling it in the same response.',
-    responseTimeoutSecs: 20,
-    required: ["prompt", "when", "summary"],
-    properties: {
-      thread: threadParameter("send to"),
-      prompt: {
-        type: "string",
-        description:
-          'The instruction for the agent, first person as the user ("Rename the Submit button to Save in the checkout form and update its tests."). Include the decisions, constraints, names of files or functions mentioned, and what done looks like. No greetings, no mention of this call.',
-      },
-      when: {
-        type: "string",
-        enum: ["now", "after_current"],
-        description:
-          "now: the agent should take it into account right away, even mid-task (a correction or a change of direction). after_current: it can wait until the agent finishes what it is doing. An idle thread starts right away either way.",
-      },
-      summary: {
-        type: "string",
-        description:
-          'Three to eight words naming the request, shown to the user next to T3Bud ("Rename Submit button to Save").',
-      },
-    },
-  }),
-  clientTool({
-    name: VOICE_AGENT_TOOL_NAMES.stopThread,
-    description:
-      "Interrupts one thread's running turn, like pressing stop in that thread. Call it ONLY when the user explicitly asks to stop, cancel or interrupt an agent. Pass `thread` when they mean a thread other than the open one. If they also want a different direction, call t3_send_to_thread right after. Returns whether anything was running.",
-    responseTimeoutSecs: 15,
-    required: ["reason"],
-    properties: {
-      thread: threadParameter("stop"),
-      reason: {
-        type: "string",
-        description:
-          'A few words on why the user wants it stopped ("it is editing the wrong file").',
-      },
-    },
-  }),
+/** The call's own tools. The T3 MCP tools (`VoiceMcpTools`) join them on the agent. */
+export const VOICE_AGENT_TOOLS: ReadonlyArray<VoiceClientTool> = [
   clientTool({
     name: VOICE_AGENT_TOOL_NAMES.answerRequest,
     description:
-      "Answers what a thread is waiting on: an approval (a command to run, a file change) or questions the agent asked the user. Call it only after the user decided. For an approval pass `decision`. For questions pass `answer`, or `answers` when the agent asked several. Returns what was sent, or that nothing is waiting.",
+      "Answers what a thread is waiting on: an approval (a command to run, a file change) or questions the agent asked the user. Call it without `decision` or answers to hear what is waiting. Answer only after the user decided. For an approval pass `decision`. For questions pass `answer`, or `answers` when the agent asked several. Returns what was sent, what is waiting, or that nothing is.",
     responseTimeoutSecs: 15,
     properties: {
-      thread: threadParameter("answer"),
+      thread: {
+        type: "string",
+        description:
+          "Handle of the thread to answer (t1, t2...), as the snapshot shows it. Omit to use the open thread.",
+      },
       decision: {
         type: "string",
         enum: ["approve_once", "decline"],
@@ -158,22 +146,6 @@ export const VOICE_AGENT_TOOLS = [
     },
   }),
   clientTool({
-    name: VOICE_AGENT_TOOL_NAMES.readThread,
-    description:
-      "Looks up what one thread has been doing, in more detail than the snapshot and activity notes. Call it when the user asks what an agent did, said or changed, why something failed, what a waiting request asks, or whether things are going well, and the notes you have do not answer it. Pass `thread` when they mean a thread other than the open one. Returns plain text to summarize, never to read verbatim.",
-    responseTimeoutSecs: 10,
-    required: ["focus"],
-    properties: {
-      thread: threadParameter("look up"),
-      focus: {
-        type: "string",
-        enum: ["last_answer", "recent_steps", "errors", "overview", "pending_request"],
-        description:
-          "last_answer: the agent's latest final message in full. recent_steps: its latest commands, edits and tool calls. errors: recent failures. overview: what the user asked and how far the agent got. pending_request: the approval or question the thread is waiting on.",
-      },
-    },
-  }),
-  clientTool({
     name: VOICE_AGENT_TOOL_NAMES.nextUpdate,
     description:
       'Takes the oldest update that is waiting to be told (a thread that finished, needs approval, has a question, failed or hit a usage limit) and returns it, with how many are still waiting after it. Call it when the user wants to hear the waiting updates, after you offered them or when they ask what else is going on. Tell the user the one it returns, like an [agent event]: one at a time, never several in one breath. Returns "No updates are waiting." when there are none.',
@@ -189,28 +161,6 @@ export const VOICE_AGENT_TOOLS = [
       thread: {
         type: "string",
         description: "Handle of the thread to open (t1, t2...), as the snapshot shows it.",
-      },
-    },
-  }),
-  clientTool({
-    name: VOICE_AGENT_TOOL_NAMES.startThread,
-    description:
-      'Starts a new thread in a project with that project\'s default agent and settings, and sends `prompt` as its first message. Call it when the user wants new work that no existing thread should take on ("start a thread in shop to add dark mode"). Returns whether the thread started.',
-    responseTimeoutSecs: 20,
-    required: ["project", "prompt", "summary"],
-    properties: {
-      project: {
-        type: "string",
-        description: "The project's name, as the snapshot shows it.",
-      },
-      prompt: {
-        type: "string",
-        description:
-          "The first message for the new agent, first person as the user. Self-contained: what to do, the constraints, and what done looks like. No greetings, no mention of this call.",
-      },
-      summary: {
-        type: "string",
-        description: "Three to eight words naming the work, shown to the user next to T3Bud.",
       },
     },
   }),

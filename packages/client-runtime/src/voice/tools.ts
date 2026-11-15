@@ -1,10 +1,13 @@
 import {
   VOICE_AGENT_TOOL_NAMES,
+  VOICE_MCP_TOOLS,
+  type EnvironmentId,
   type RuntimeRequestId,
   type VoiceAgentToolName,
+  type VoiceMcpToolName,
 } from "@t3tools/contracts";
 
-import { scopedProjectKey, scopedThreadKey } from "../environment/scoped.ts";
+import { scopedProjectKey } from "../environment/scoped.ts";
 import type { EnvironmentProject } from "../state/models.ts";
 import {
   buildPendingUserInputAnswers,
@@ -20,19 +23,14 @@ import {
   quoted,
   SUBAGENT_OUT_OF_REACH,
   voiceApprovalDetail,
-  voicePendingAnswer,
   voiceProjectLabels,
   voiceQuestionDetail,
-  voiceReadAnswer,
   voiceRequestTarget,
-  VOICE_READ_FOCUSES,
   type VoiceHandles,
-  type VoiceReadFocus,
 } from "./context.ts";
 import type {
   VoiceActions,
   VoiceChildRequests,
-  VoiceDelivery,
   VoiceFeedEntry,
   VoiceThreadRow,
   VoiceToolHandler,
@@ -97,6 +95,8 @@ export interface VoiceToolContext {
   readonly projects: () => ReadonlyArray<EnvironmentProject>;
   readonly handles: VoiceHandles;
   readonly openThreadKey: () => string | null;
+  /** Where the call runs: MCP calls that name no thread or project go there. */
+  readonly environmentId: () => EnvironmentId | null;
   readonly actions: VoiceActions;
   readonly childRequests: VoiceChildRequests;
   readonly heard: VoiceHeardRequests;
@@ -317,67 +317,91 @@ function answerDrafts(
   return { ok: true, value: drafts };
 }
 
-const SEND_RESULTS: Record<VoiceDelivery, (handle: string, provider: string) => string> = {
-  started: (handle, provider) => `Sent to ${handle}. ${provider} started on it.`,
-  steered: (handle, provider) =>
-    `Steered into ${handle}'s running turn. ${provider} takes it into account now.`,
-  queued: (handle, provider) =>
-    `Queued for ${handle}. ${provider} gets it when the current turn ends.`,
-};
+const MCP_FEED: Partial<Record<VoiceMcpToolName, (parameters: Record<string, unknown>) => string>> =
+  {
+    t3_thread_launch: () => "started",
+    t3_thread_send: (parameters) => `sent · ${clip(text(parameters.message), 60)}`,
+    t3_thread_interrupt: () => "stopped",
+    t3_thread_update: () => "renamed",
+    t3_thread_organize: (parameters) => text(parameters.action).replace(/_/g, " "),
+  };
 
-const SEND_FEED: Record<VoiceDelivery, string> = {
-  started: "sent",
-  steered: "steered",
-  queued: "queued",
-};
-
-/** The agent's client tools, keyed by `VOICE_AGENT_TOOL_NAMES`. Each answers in plain text. */
-export function createVoiceTools(
+/** `threadId` as the agent passed it: a handle, a title, an id, or nothing for the open thread. */
+function mcpThread(
   context: VoiceToolContext,
-): Record<VoiceAgentToolName, VoiceToolHandler> {
-  return {
-    [VOICE_AGENT_TOOL_NAMES.sendToThread]: async (parameters) => {
-      const prompt = text(parameters.prompt);
-      if (prompt === "") return "No prompt given: put what the agent should do in prompt.";
-      const target = resolveThread(context, parameters.thread);
+  value: unknown,
+): Resolved<{ readonly threadId: string; readonly row: VoiceThreadRow | undefined }> {
+  const wanted = text(value);
+  const byId = [...context.rows().values()].find((row) => row.ref.threadId === wanted);
+  if (byId !== undefined) return { ok: true, value: { threadId: wanted, row: byId } };
+  const target = resolveThread(context, value);
+  if (target.ok) {
+    return { ok: true, value: { threadId: target.value.row.ref.threadId, row: target.value.row } };
+  }
+  // An id from a tool result the snapshot doesn't list yet, such as a thread just launched.
+  if (wanted === "" || /^t\d+$/i.test(wanted)) return target;
+  return { ok: true, value: { threadId: wanted, row: undefined } };
+}
+
+/** `projectId` as the agent passed it: an id, or a project name as the snapshot shows it. */
+function mcpProject(context: VoiceToolContext, value: unknown): Resolved<EnvironmentProject> {
+  const byId = context.projects().find((project) => project.id === text(value));
+  return byId === undefined ? resolveProject(context, value) : { ok: true, value: byId };
+}
+
+/** Forwards one T3 MCP tool to the environment that owns its thread or project. */
+function mcpTool(context: VoiceToolContext, name: VoiceMcpToolName): VoiceToolHandler {
+  const { write, thread } = VOICE_MCP_TOOLS[name];
+  return async (parameters) => {
+    const args: Record<string, unknown> = { ...parameters };
+    let environmentId = context.environmentId();
+    let row: VoiceThreadRow | undefined;
+    if (thread) {
+      const target = mcpThread(context, parameters.threadId);
       if (!target.ok) return target.reply;
-      const { row, handle } = target.value;
-      if (!context.userSpokeLast()) return ASK_FIRST;
-      let delivery: VoiceDelivery;
-      try {
-        delivery = await context.actions.send({
-          ref: row.ref,
-          text: prompt,
-          mode: !row.running ? "auto" : parameters.when === "now" ? "steer" : "queue",
-          runtimeMode: row.shell.runtimeMode,
-          interactionMode: row.shell.interactionMode,
-        });
-      } catch (error) {
-        return `That did not go through: ${failure(error)}. Tell the user it failed.`;
-      }
-      const summary = text(parameters.summary) || clip(prompt, 60);
+      args.threadId = target.value.threadId;
+      row = target.value.row;
+      if (row !== undefined) environmentId = row.ref.environmentId;
+    }
+    let project: EnvironmentProject | undefined;
+    if (text(parameters.projectId) !== "") {
+      const target = mcpProject(context, parameters.projectId);
+      if (!target.ok) return target.reply;
+      project = target.value;
+      args.projectId = project.id;
+      environmentId = project.environmentId;
+    }
+    if (write && !context.userSpokeLast()) return ASK_FIRST;
+    // MCP only knows the project's saved default; New thread also falls back to the last pick.
+    if (name === "t3_thread_launch" && project !== undefined) {
+      const model = await context.actions.newThreadModel(project).catch(() => null);
+      if (model !== null) args.modelSelection = model;
+    }
+    if (environmentId === null) return "The call has no environment to reach. Tell the user.";
+    let result;
+    try {
+      result = await context.actions.callMcpTool(environmentId, { name, arguments: args });
+    } catch (error) {
+      return `That did not go through: ${failure(error)}.${write ? " Tell the user it failed." : ""}`;
+    }
+    if (result.isError) return `That failed: ${quoted(result.text, 600)}`;
+    const feed = MCP_FEED[name];
+    if (feed !== undefined) {
       context.record({
         tone: "action",
-        title: row.title,
-        text: `${summary} · ${SEND_FEED[delivery]}`,
+        title: row?.title ?? (text(parameters.title) || "T3 Code"),
+        text: feed(parameters),
       });
-      return SEND_RESULTS[delivery](handle, row.provider);
-    },
+    }
+    return result.text;
+  };
+}
 
-    [VOICE_AGENT_TOOL_NAMES.stopThread]: async (parameters) => {
-      const target = resolveThread(context, parameters.thread);
-      if (!target.ok) return target.reply;
-      const { row, handle } = target.value;
-      if (!row.running) return `Nothing is running in ${handle}.`;
-      try {
-        await context.actions.stop(row.ref);
-      } catch (error) {
-        return `Could not stop ${handle}: ${failure(error)}.`;
-      }
-      context.record({ tone: "action", title: row.title, text: "stopped" });
-      return `Stopped ${handle}.`;
-    },
-
+/** The agent's client tools: its own and the T3 MCP ones. Each answers in plain text. */
+export function createVoiceTools(
+  context: VoiceToolContext,
+): Record<VoiceAgentToolName | VoiceMcpToolName, VoiceToolHandler> {
+  return {
     [VOICE_AGENT_TOOL_NAMES.answerRequest]: async (parameters) => {
       const target = resolveThread(context, parameters.thread);
       if (!target.ok) return target.reply;
@@ -467,33 +491,6 @@ export function createVoiceTools(
       return `Nothing is waiting on the user in ${handle}.`;
     },
 
-    [VOICE_AGENT_TOOL_NAMES.readThread]: async (parameters) => {
-      const target = resolveThread(context, parameters.thread);
-      if (!target.ok) return target.reply;
-      const { row, handle } = target.value;
-      const focus: VoiceReadFocus =
-        VOICE_READ_FOCUSES.find((candidate) => candidate === parameters.focus) ?? "overview";
-      try {
-        if (focus !== "pending_request") {
-          const projection = await context.actions.readThread(row.ref);
-          return voiceReadAnswer(focus, row, handle, projection, context.now());
-        }
-        const where = voiceRequestTarget(row, context.childRequests);
-        const pending = derivePendingThreadRequests(await context.actions.readThread(where.ref));
-        const approval = context.heard.pick(pending.approvals);
-        const question = context.heard.pick(pending.userInputs);
-        if (approval !== undefined) context.heard.mark(approval.requestId);
-        if (question !== undefined) context.heard.mark(question.requestId);
-        return voicePendingAnswer(row, handle, context.now(), {
-          approval,
-          question,
-          subagent: where.subagent,
-        });
-      } catch (error) {
-        return `Could not read ${handle}: ${failure(error)}.`;
-      }
-    },
-
     [VOICE_AGENT_TOOL_NAMES.nextUpdate]: async () => context.nextUpdate(),
 
     [VOICE_AGENT_TOOL_NAMES.openThread]: async (parameters) => {
@@ -508,24 +505,11 @@ export function createVoiceTools(
       }
       return `Opened ${handle} in the app.`;
     },
-
-    [VOICE_AGENT_TOOL_NAMES.startThread]: async (parameters) => {
-      const prompt = text(parameters.prompt);
-      if (prompt === "") return "No prompt given: put what the new thread should do in prompt.";
-      const target = resolveProject(context, parameters.project);
-      if (!target.ok) return target.reply;
-      if (!context.userSpokeLast()) return ASK_FIRST;
-      const project = target.value;
-      const summary = text(parameters.summary) || clip(prompt, 60);
-      let handle: string;
-      try {
-        const ref = await context.actions.startThread({ project, prompt, summary });
-        handle = context.handles.of(scopedThreadKey(ref));
-      } catch (error) {
-        return `Could not start the thread: ${failure(error)}.`;
-      }
-      context.record({ tone: "action", title: summary, text: `started in ${project.title}` });
-      return `Started ${handle} in ${quoted(project.title, 60)}. It is working on it.`;
-    },
+    ...(Object.fromEntries(
+      Object.keys(VOICE_MCP_TOOLS).map((name) => [
+        name,
+        mcpTool(context, name as VoiceMcpToolName),
+      ]),
+    ) as Record<VoiceMcpToolName, VoiceToolHandler>),
   };
 }

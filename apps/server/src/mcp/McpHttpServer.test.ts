@@ -1003,10 +1003,10 @@ it.effect("admits provider and OAuth client credentials and points only clients 
         ),
       );
       const traced = recordSpans();
-      yield* HttpRouter.serve(serverLayer, { disableListenLog: true, disableLogger: true }).pipe(
-        Layer.build,
-        Effect.withTracer(traced.tracer),
-      );
+      const built = yield* HttpRouter.serve(
+        McpHttpServer.layerInProcessTools.pipe(Layer.provideMerge(serverLayer)),
+        { disableListenLog: true, disableLogger: true },
+      ).pipe(Layer.build, Effect.withTracer(traced.tracer));
       const httpClient = yield* HttpClient.HttpClient;
       const call = (token: string | undefined) =>
         Effect.gen(function* () {
@@ -1052,9 +1052,18 @@ it.effect("admits provider and OAuth client credentials and points only clients 
         `end ${authSpan?.spanId}`,
       );
       expect((yield* call(clientToken)).status).toBe(200);
+      // An in-process caller reaches the same tool with the scope it was authenticated with.
+      const inProcess = Context.get(built, McpHttpServer.McpInProcessTools);
+      expect(inProcess.tools.map((tool) => tool.name)).toEqual(["probe"]);
+      const voiceResult = yield* inProcess.call(
+        { ...clientScope, requestNamespace: "voice:session-2" },
+        { name: "probe", arguments: {} },
+      );
+      expect(voiceResult.isError).not.toBe(true);
       expect(seen.map((scope) => scope.requestNamespace)).toEqual([
         "provider-session",
         "client:session-1",
+        "voice:session-2",
       ]);
 
       const missing = yield* call(undefined);

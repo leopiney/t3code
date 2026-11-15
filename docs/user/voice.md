@@ -43,6 +43,9 @@ reach it, so you can ask what happened.
 
 - Browsers lend the microphone only to secure pages. Open T3 Code over `https` or on `localhost` to
   call from a browser.
+- T3Bud uses the T3 Code tools your agents use. Ask it to start a thread in a new worktree (it
+  branches from the default branch unless you name one), send to, stop, rename, pin or archive a
+  thread, or look up projects, threads and branches. It only acts after you ask.
 - By voice, T3Bud approves a request once or declines it. Approve for the whole session in the app.
 - During a call, ElevenLabs receives your thread titles, statuses, recent messages, and the steps of
   running threads, so the agent can talk about them.

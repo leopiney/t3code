@@ -288,6 +288,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.subscribeAuthAccess]: "auth",
   [WS_METHODS.voiceCreateCallToken]: "voice",
   [WS_METHODS.voiceSyncAgent]: "voice",
+  [WS_METHODS.voiceCallMcpTool]: "voice",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

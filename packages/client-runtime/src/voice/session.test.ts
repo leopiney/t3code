@@ -41,15 +41,12 @@ const messages = (sent: ReadonlyArray<SentToAgent>) =>
 
 function stubActions(read: () => Promise<OrchestrationV2ThreadProjection>): VoiceActions {
   return {
-    send: async () => "started",
-    stop: async () => {},
+    callMcpTool: async () => ({ text: "", isError: false }),
     respondToApproval: async () => {},
     respondToUserInput: async () => {},
     readThread: read,
     openThread: () => {},
-    startThread: async () => {
-      throw new Error("not in this test");
-    },
+    newThreadModel: async () => null,
   };
 }
 

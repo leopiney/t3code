@@ -117,6 +117,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.voiceCreateCallToken]: AuthOrchestrationOperateScope,
   // Setting up the agent writes to the ElevenLabs account in this environment's settings.
   [WS_METHODS.voiceSyncAgent]: AuthSettingsWriteScope,
+  // The voice agent's T3 MCP calls act on threads as this session.
+  [WS_METHODS.voiceCallMcpTool]: AuthOrchestrationOperateScope,
 } as const;
 export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;
 

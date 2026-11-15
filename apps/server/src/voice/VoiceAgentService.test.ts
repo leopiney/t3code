@@ -6,15 +6,29 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+import { McpSchema } from "effect/ai";
 import { HttpClient, HttpClientError, HttpClientResponse, UrlParams } from "effect/http";
 
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { VOICE_AGENT_NAME } from "./voiceAgentDefinition.ts";
 import * as VoiceAgentService from "./VoiceAgentService.ts";
+import * as VoiceMcpTools from "./VoiceMcpTools.ts";
+import { voiceClientToolFromMcp } from "./VoiceMcpTools.ts";
 
 const API = "https://api.elevenlabs.io/v1";
-const TOOL_NAMES = Object.values(VOICE_AGENT_TOOL_NAMES);
+const MCP_TOOL = voiceClientToolFromMcp(
+  new McpSchema.Tool({
+    name: "t3_thread_send",
+    description: "Send a message to any thread.",
+    inputSchema: {
+      type: "object",
+      properties: { threadId: { type: "string" }, message: { type: "string" } },
+      required: ["threadId", "message"],
+    },
+  }),
+);
+const TOOL_NAMES = [...Object.values(VOICE_AGENT_TOOL_NAMES), MCP_TOOL.name];
 
 interface SeenRequest {
   readonly line: string;
@@ -87,6 +101,7 @@ const emptyAccount = (agentIds: () => string) => {
 
 const layer = (client: HttpClient.HttpClient, voiceAgent: Partial<VoiceAgentSettings>) =>
   VoiceAgentService.layer.pipe(
+    Layer.provide(Layer.mock(VoiceMcpTools.VoiceMcpTools)({ definitions: [MCP_TOOL] })),
     Layer.provideMerge(ServerSettings.ServerSettingsService.layerTest({ voiceAgent })),
     Layer.provide(Layer.succeed(HttpClient.HttpClient, client)),
     Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-voice-agent-test-" })),
@@ -168,7 +183,7 @@ describe("VoiceAgentService", () => {
             200,
             {
               tools: [
-                { id: "old-send", tool_config: { name: VOICE_AGENT_TOOL_NAMES.sendToThread } },
+                { id: "old-send", tool_config: { name: TOOL_NAMES[0] } },
                 { id: "unrelated", tool_config: { name: "someone_elses_tool" } },
               ],
             },

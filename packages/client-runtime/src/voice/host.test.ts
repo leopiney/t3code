@@ -1,12 +1,7 @@
-import {
-  EnvironmentId,
-  MessageId,
-  type OrchestrationV2UserMessageInputIntent,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { selectVoiceEnvironment, voiceDelivery, type VoiceEnvironmentCandidate } from "./host.ts";
-import { itemBase, projection } from "./voice.testkit.ts";
+import { selectVoiceEnvironment, type VoiceEnvironmentCandidate } from "./host.ts";
 
 const primary = EnvironmentId.make("primary");
 const remote = EnvironmentId.make("remote");
@@ -43,38 +38,5 @@ describe("selectVoiceEnvironment", () => {
     ["finds none without a key", [candidate(primary, { hasKey: false })], null],
   ] as const)("%s", (_, candidates, selected) => {
     expect(selectVoiceEnvironment(candidates)).toBe(selected);
-  });
-});
-
-describe("voiceDelivery", () => {
-  const sent = MessageId.make("sent");
-  const withIntent = (inputIntent: OrchestrationV2UserMessageInputIntent) =>
-    projection({
-      turnItems: [
-        {
-          ...itemBase("user-item"),
-          type: "user_message",
-          createdBy: "user",
-          creationSource: "web",
-          messageId: sent,
-          inputIntent,
-          text: "Fix the lint too",
-          attachments: [],
-        },
-      ],
-    });
-
-  it.each([
-    ["turn_start", "started"],
-    ["steer", "steered"],
-    ["promoted_queued_to_steer", "steered"],
-    ["queued_turn", "queued"],
-  ] as const)("reads %s as %s", (inputIntent, delivery) => {
-    expect(voiceDelivery(withIntent(inputIntent), sent)).toBe(delivery);
-  });
-
-  it("reads a message without its item yet as queued, and a failed read as unknown", () => {
-    expect(voiceDelivery(projection(), sent)).toBe("queued");
-    expect(voiceDelivery(null, sent)).toBeNull();
   });
 });

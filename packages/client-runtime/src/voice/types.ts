@@ -1,14 +1,15 @@
 import type {
   EnvironmentId,
+  ModelSelection,
   OrchestrationV2PendingRuntimeRequestSummary,
   OrchestrationV2ThreadProjection,
-  ProviderInteractionMode,
   ProviderUserInputAnswers,
-  RuntimeMode,
   RuntimeRequestId,
   ScopedThreadRef,
   T3BudAnimal,
   VoiceAgentSpeakMode,
+  VoiceCallMcpToolInput,
+  VoiceCallMcpToolResult,
 } from "@t3tools/contracts";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "../state/models.ts";
@@ -130,30 +131,13 @@ export interface VoiceTransport {
   readonly outputLevel: () => number;
 }
 
-export type VoiceDispatchMode = "auto" | "steer" | "queue";
-
-/** How the server delivered a message, which can differ from the mode asked for. */
-export type VoiceDelivery = "started" | "steered" | "queued";
-
-export interface VoiceSendInput {
-  readonly ref: ScopedThreadRef;
-  readonly text: string;
-  readonly mode: VoiceDispatchMode;
-  readonly runtimeMode: RuntimeMode;
-  readonly interactionMode: ProviderInteractionMode;
-}
-
-export interface VoiceStartThreadInput {
-  readonly project: EnvironmentProject;
-  readonly prompt: string;
-  /** A few words naming the request, usable as a title seed. */
-  readonly summary: string;
-}
-
 /** What the agent's tools do. Each rejects with an error whose message the agent reads back. */
 export interface VoiceActions {
-  readonly send: (input: VoiceSendInput) => Promise<VoiceDelivery>;
-  readonly stop: (ref: ScopedThreadRef) => Promise<void>;
+  /** Calls one of `VOICE_MCP_TOOLS` on an environment's T3 MCP server. */
+  readonly callMcpTool: (
+    environmentId: EnvironmentId,
+    input: VoiceCallMcpToolInput,
+  ) => Promise<VoiceCallMcpToolResult>;
   readonly respondToApproval: (
     ref: ScopedThreadRef,
     requestId: RuntimeRequestId,
@@ -166,8 +150,8 @@ export interface VoiceActions {
   ) => Promise<void>;
   readonly readThread: (ref: ScopedThreadRef) => Promise<OrchestrationV2ThreadProjection>;
   readonly openThread: (ref: ScopedThreadRef) => void | Promise<void>;
-  /** Starts a thread with the project's defaults, as the new-thread UI does. */
-  readonly startThread: (input: VoiceStartThreadInput) => Promise<ScopedThreadRef>;
+  /** The model New thread would pick in the project; null when no provider is ready. */
+  readonly newThreadModel: (project: EnvironmentProject) => Promise<ModelSelection | null>;
 }
 
 /** Calls `listener` with the thread's live projection (null until loaded) until unsubscribed. */

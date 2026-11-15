@@ -716,6 +716,7 @@ export class VoiceSession {
       projects: () => this.input.projects,
       handles: call.handles,
       openThreadKey: () => this.openKey,
+      environmentId: () => this.state.environmentId,
       actions: this.options.actions,
       childRequests: this.options.childRequests,
       heard: call.heard,

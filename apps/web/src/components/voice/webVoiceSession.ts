@@ -1,5 +1,3 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   isAtomCommandInterrupted,
@@ -14,19 +12,16 @@ import {
   selectVoiceEnvironment,
 } from "@t3tools/client-runtime/voice/host";
 import { VoiceSession } from "@t3tools/client-runtime/voice/session";
-import type { VoiceCallToken, VoiceStartThreadInput } from "@t3tools/client-runtime/voice/types";
-import { DEFAULT_SERVER_SETTINGS, VoiceAgentError, type ScopedThreadRef } from "@t3tools/contracts";
-import { resolveNewThreadEnvMode, resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import type { VoiceActions, VoiceCallToken } from "@t3tools/client-runtime/voice/types";
+import { DEFAULT_SERVER_SETTINGS, VoiceAgentError } from "@t3tools/contracts";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import type { AnyRouter } from "@tanstack/react-router";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { getClientSettings } from "../../hooks/useSettings";
 import { resolveNewThreadModelDefaults } from "../../lib/chatThreadActions";
 import { readT3ProjectFile } from "../../lib/t3ProjectFileDefaults";
-import { newMessageId, newThreadId } from "../../lib/utils";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { readThreadShells } from "../../state/entities";
-import { readUnloadedThreadCount } from "../../state/olderSettledShelf";
 import { environmentPresentations, environmentSummaries } from "../../state/presentation";
 import { environmentProjects } from "../../state/projects";
 import { environmentServerConfigsAtom } from "../../state/server";
@@ -35,7 +30,6 @@ import {
   environmentThreadShells,
   threadEnvironment,
 } from "../../state/threads";
-import { vcsEnvironment } from "../../state/vcs";
 import { voiceCallCandidatesAtom, voiceEnvironment } from "../../state/voice";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { createWebVoiceTransport } from "./webVoiceTransport";
@@ -63,113 +57,35 @@ async function createCallToken(): Promise<VoiceCallToken> {
   return { token: unwrap(result).token, environmentId };
 }
 
-/**
- * A new thread with the project's defaults, as New thread picks them: its model (or the
- * composer's last pick), permission mode and workspace mode. A new worktree branches from the
- * checkout's current branch.
- */
-async function startThread({
-  project,
-  prompt,
-  summary,
-}: VoiceStartThreadInput): Promise<ScopedThreadRef> {
-  const { environmentId } = project;
+/** The model New thread would pick in the project: its default, else the composer's last pick. */
+const newThreadModel: VoiceActions["newThreadModel"] = async (project) => {
   // Environment reads wait for a connection; an offline project would hang the tool call.
   if (
-    !appAtomRegistry.get(environmentSummaries.connectedEnvironmentIdsAtom).includes(environmentId)
+    !appAtomRegistry
+      .get(environmentSummaries.connectedEnvironmentIdsAtom)
+      .includes(project.environmentId)
   ) {
-    throw new Error(`the environment of ${project.title} is not connected`);
+    return null;
   }
-  const serverConfig = appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId);
+  const serverConfig = appAtomRegistry.get(environmentServerConfigsAtom).get(project.environmentId);
   const settings = serverConfig?.settings ?? DEFAULT_SERVER_SETTINGS;
-  const providers = serverConfig?.providers ?? [];
   const projectFile =
     project.workspaceRoot === ""
       ? null
-      : await readT3ProjectFile(environmentId, project.workspaceRoot);
+      : await readT3ProjectFile(project.environmentId, project.workspaceRoot);
   const projectSettings = resolveProjectSettings(settings, project.id, project, projectFile);
   const { stickyActiveProvider, stickyModelSelectionByProvider } = useComposerDraftStore.getState();
-  const { selection } = resolveNewThreadModelDefaults({
+  return resolveNewThreadModelDefaults({
     projectDefault: projectSettings.settings.defaultModelSelection ?? null,
     composerPick: stickyActiveProvider
       ? (stickyModelSelectionByProvider[stickyActiveProvider] ?? null)
       : null,
-    providers,
+    providers: serverConfig?.providers ?? [],
     settings,
     projectId: project.id,
     now: Date.now(),
-  });
-  if (selection === null) throw new Error(`no provider is ready to work in ${project.title}`);
-  const runtimeMode = projectSettings.settings.defaultRuntimeMode;
-  const envMode =
-    project.workspaceRoot === "" || isScratchProject(project, serverConfig?.scratchWorkspaceRoot)
-      ? "local"
-      : resolveNewThreadEnvMode({
-          projectSettings,
-          workspaceRoot: project.workspaceRoot,
-          newProjectsRoot: serverConfig?.newProjectsRoot,
-          projectHasThreads:
-            readThreadShells().some(
-              (thread) => thread.environmentId === environmentId && thread.projectId === project.id,
-            ) || readUnloadedThreadCount([{ environmentId, id: project.id }], []) > 0,
-        });
-  let worktree: { readonly baseBranch: string; readonly startFromOrigin: boolean } | null = null;
-  if (envMode === "worktree") {
-    const status = unwrap(
-      await vcsEnvironment.refreshStatus.run(appAtomRegistry, {
-        environmentId,
-        input: { cwd: project.workspaceRoot, localOnly: true },
-      }),
-    );
-    if (status.isRepo) {
-      worktree = {
-        baseBranch: status.refName ?? "HEAD",
-        startFromOrigin:
-          status.refName !== null && projectSettings.settings.newWorktreesStartFromOrigin,
-      };
-    }
-  }
-  const threadId = newThreadId();
-  const createdAt = new Date().toISOString();
-  unwrap(
-    await threadEnvironment.startTurn.run(appAtomRegistry, {
-      environmentId,
-      input: {
-        threadId,
-        creationSource: "web",
-        message: { messageId: newMessageId(), role: "user", text: prompt, attachments: [] },
-        modelSelection: selection,
-        titleSeed: summary,
-        runtimeMode,
-        interactionMode: "default",
-        bootstrap: {
-          createThread: {
-            projectId: project.id,
-            title: summary,
-            modelSelection: selection,
-            runtimeMode,
-            interactionMode: "default",
-            branch: null,
-            worktreePath: null,
-            createdAt,
-          },
-          ...(worktree === null
-            ? {}
-            : {
-                prepareWorktree: {
-                  projectCwd: project.workspaceRoot,
-                  baseBranch: worktree.baseBranch,
-                  ...(worktree.startFromOrigin ? { startFromOrigin: true } : {}),
-                },
-                runSetupScript: true,
-              }),
-        },
-        createdAt,
-      },
-    }),
-  );
-  return scopeThreadRef(environmentId, threadId);
-}
+  }).selection;
+};
 
 /** The one voice session of this window, wired to the app's threads, commands and router. */
 export function createWebVoiceSession(router: AnyRouter): {
@@ -184,12 +100,11 @@ export function createWebVoiceSession(router: AnyRouter): {
       ...createVoiceThreadActions({
         registry: appAtomRegistry,
         commands: threadEnvironment,
-        newMessageId,
-        creationSource: "web",
+        callMcpTool: voiceEnvironment.callMcpTool,
       }),
       openThread: (ref) =>
         router.navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) }),
-      startThread,
+      newThreadModel,
     },
     subscribeThread: createVoiceThreadSubscriber(
       appAtomRegistry,

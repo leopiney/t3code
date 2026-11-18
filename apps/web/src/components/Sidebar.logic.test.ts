@@ -148,6 +148,18 @@ describe("shouldRecedeSidebarThread", () => {
       }),
     ).toBe(false);
   });
+});
+
+describe("resolveWindowTitleThreadStatus", () => {
+  const runtime = {
+    status: "running" as const,
+    activeRunId: null,
+    providerInstanceId: ProviderInstanceId.make("codex"),
+    providerName: "Codex",
+    lastError: null,
+    updatedAt: "2026-03-09T10:00:00.000Z",
+  };
+  const idle = { hasPendingApprovals: false, hasPendingUserInput: false, runtime: null };
 
   it("titles the window with live work and requests only", () => {
     const cases = [

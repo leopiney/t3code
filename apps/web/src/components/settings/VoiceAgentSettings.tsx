@@ -42,7 +42,7 @@ import {
 import { SecretInput } from "./SecretInput";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { ThemeColorPicker } from "./ThemeColorPicker";
-import { searchableSetting } from "./settingsSearch";
+import { useSearchableSetting } from "./settingsSearch";
 import {
   SettingResetButton,
   SettingsPageContainer,
@@ -73,6 +73,7 @@ type SetupState =
   | { readonly status: "done" | "failed"; readonly message: string };
 
 export function VoiceAgentSettingsPanel() {
+  const searchableSetting = useSearchableSetting();
   const { environment, scope } = useSettingsScope();
   const t3BudEnabled = useClientSettings(selectT3BudEnabled);
   const speakMode = useClientSettings(selectT3BudSpeaks);
@@ -139,7 +140,7 @@ export function VoiceAgentSettingsPanel() {
           resetAction={
             size !== DEFAULT_T3BUD_SIZE ? (
               <SettingResetButton
-                label="T3Bud size"
+                ariaLabel="Reset T3Bud size to default"
                 onClick={() => void updateClientSettings({ t3BudSize: DEFAULT_T3BUD_SIZE })}
               />
             ) : null
@@ -182,7 +183,7 @@ export function VoiceAgentSettingsPanel() {
           resetAction={
             background !== DEFAULT_T3BUD_BACKGROUND ? (
               <SettingResetButton
-                label="T3Bud background"
+                ariaLabel="Reset T3Bud background to default"
                 onClick={() =>
                   void updateClientSettings({ t3BudBackground: DEFAULT_T3BUD_BACKGROUND })
                 }
@@ -310,6 +311,7 @@ function T3BudBackgroundPicker({
 }
 
 function ElevenLabsSettings({ environment }: { readonly environment: EnvironmentPresentation }) {
+  const searchableSetting = useSearchableSetting();
   const { environmentId } = environment;
   // Clients see the redaction marker for a stored key and "" without one.
   const hasKey =

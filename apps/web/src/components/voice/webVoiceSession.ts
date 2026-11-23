@@ -1,6 +1,7 @@
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   isAtomCommandInterrupted,
+  runAtomCommand,
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
@@ -50,7 +51,7 @@ async function createCallToken(): Promise<VoiceCallToken> {
       detail: "Add an ElevenLabs API key in Settings › Voice.",
     });
   }
-  const result = await voiceEnvironment.createCallToken.run(appAtomRegistry, {
+  const result = await runAtomCommand(appAtomRegistry, voiceEnvironment.createCallToken, {
     environmentId,
     input: {},
   });

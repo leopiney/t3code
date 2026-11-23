@@ -1,4 +1,4 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -27,7 +27,7 @@ import { ListRowLayout } from "../../components/ui/ListRowLayout";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { cn } from "../../lib/cn";
 import { useEnvironments } from "../../state/environments";
-import { mobilePreferencesAtom, updateMobilePreferencesAtom } from "../../state/preferences";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -77,7 +77,7 @@ export function SettingsVoiceAgentRouteScreen() {
 
 function T3BudSettingsSections() {
   const preferences = useAtomValue(mobilePreferencesAtom);
-  const savePreferences = useAtomSet(updateMobilePreferencesAtom);
+  const savePreferences = useAtomCommand(saveMobilePreferences);
   const ready = AsyncResult.isSuccess(preferences) && !preferences.waiting;
   const stored = AsyncResult.isSuccess(preferences) ? preferences.value : null;
   const speaks = stored?.t3BudSpeaks ?? "all";
@@ -94,7 +94,7 @@ function T3BudSettingsSections() {
           label="Show T3Bud"
           value={stored?.t3BudEnabled === true}
           disabled={!ready}
-          onValueChange={(value) => savePreferences({ t3BudEnabled: value })}
+          onValueChange={(value) => void savePreferences({ t3BudEnabled: value })}
         />
       </SettingsSection>
       <SettingsSection title="Animal" footer="T3Bud plays the same animal on calls.">
@@ -102,14 +102,14 @@ function T3BudSettingsSections() {
           value={animal}
           background={background}
           disabled={!ready}
-          onChange={(next) => savePreferences({ t3BudAnimal: next })}
+          onChange={(next) => void savePreferences({ t3BudAnimal: next })}
         />
       </SettingsSection>
       <SettingsSection title="Background" footer="The color of T3Bud's circle on this device.">
         <T3BudBackgroundPicker
           value={background}
           disabled={!ready}
-          onChange={(next) => savePreferences({ t3BudBackground: next })}
+          onChange={(next) => void savePreferences({ t3BudBackground: next })}
         />
       </SettingsSection>
       <SettingsSection
@@ -124,7 +124,7 @@ function T3BudSettingsSections() {
             selected={speaks === option.mode}
             separated={index > 0}
             disabled={!ready}
-            onPress={() => savePreferences({ t3BudSpeaks: option.mode })}
+            onPress={() => void savePreferences({ t3BudSpeaks: option.mode })}
           />
         ))}
       </SettingsSection>

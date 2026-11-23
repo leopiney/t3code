@@ -202,7 +202,8 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsProjectOverview: msg("Projects"),
   SettingsKeyboard: msg("Keyboard"),
   SettingsVoice: msg("Voice"),
-  SettingsFollowUp: msg({ context: "noun, settings page title" })`Chat`,
+  SettingsVoiceAgent: msg("Voice agent"),
+  SettingsFollowUp: msg("Chat", { $context: "noun, settings page title" }),
   SettingsScheduledTasks: msg("Scheduled tasks"),
   SettingsScheduledTaskNew: msg("New scheduled task"),
   SettingsScheduledTaskEdit: msg("Edit scheduled task"),
@@ -381,7 +382,7 @@ const SETTINGS_SCREENS = {
   SettingsVoiceAgent: createNativeStackScreen({
     screen: SettingsVoiceAgentRouteScreen,
     linking: "settings/voice-agent",
-    options: settingsPage("Voice agent"),
+    options: settingsPage(),
   }),
   SettingsFollowUp: createNativeStackScreen({
     screen: SettingsFollowUpRouteScreen,

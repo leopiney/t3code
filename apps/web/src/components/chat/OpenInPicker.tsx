@@ -181,10 +181,10 @@ export const OpenInPicker = memo(function OpenInPicker({
   const primaryLabel = opensHtmlInSystemBrowser
     ? gt("Open in system browser")
     : isPanel
-    ? primaryOption
-      ? gt`Open in ${{ editor: primaryOption.label }}`
-      : gt`Open in editor`
-    : gt({ context: "verb, opens the project in the preferred editor" })`Open`;
+      ? primaryOption
+        ? gt("Open in {editor}", { editor: primaryOption.label })
+        : gt("Open in editor")
+      : gt("Open", { $context: "verb, opens the project in the preferred editor" });
 
   const unavailableReason =
     remote.mode === "remote-unavailable"

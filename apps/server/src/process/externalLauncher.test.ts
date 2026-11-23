@@ -935,7 +935,10 @@ it.effect.skipIf(windowsHost)("opens an HTML file in the default macOS browser",
 
     yield* launch("/tmp/my report.html");
     yield* launch("/tmp/page.html:40");
-    yield* launch("/tmp/page.html", true);
+    // Reveal checks that the file exists.
+    const revealTarget = `${binDir}/page.html`;
+    yield* (yield* FileSystem.FileSystem).writeFileString(revealTarget, "");
+    yield* launch(revealTarget, true);
     yield* launch("/tmp/notes.ts");
 
     const [html, lined, revealed, other] = spawned;
@@ -948,7 +951,7 @@ it.effect.skipIf(windowsHost)("opens an HTML file in the default macOS browser",
     assert.equal(lined.command, "osascript");
     assert.equal(lined.args[2], "/tmp/page.html");
     assert.equal(revealed.command, "open");
-    assert.deepEqual(revealed.args, ["-R", "/tmp/page.html"]);
+    assert.deepEqual(revealed.args, ["-R", revealTarget]);
     assert.equal(other.command, "open");
     assert.deepEqual(other.args, ["/tmp/notes.ts"]);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

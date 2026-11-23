@@ -19,6 +19,7 @@ import type {
 } from "../state/models.ts";
 import {
   isAtomCommandInterrupted,
+  runAtomCommand,
   squashAtomCommandFailure,
   type AtomCommand,
 } from "../state/runtime.ts";
@@ -43,7 +44,7 @@ async function runCommand<Input, A>(
   environmentId: EnvironmentId,
   input: Input,
 ): Promise<A> {
-  const result = await command.run(registry, { environmentId, input });
+  const result = await runAtomCommand(registry, command, { environmentId, input });
   if (result._tag === "Success") return result.value;
   if (isAtomCommandInterrupted(result)) throw new Error("the request was cancelled");
   const error = squashAtomCommandFailure(result);

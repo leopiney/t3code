@@ -690,7 +690,11 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   ) : activeThreadSettled ? (
     <ThreadStatusLine
       icon={<CheckCircle2Icon />}
-      label={settledNote ? gt("{status}: {note}", { status: settledLabel, note: settledNote }) : settledLabel}
+      label={
+        settledNote
+          ? gt("{status}: {note}", { status: settledLabel, note: settledNote })
+          : settledLabel
+      }
       clockMinute={nowMinute}
       actionLabel={isUnsettling ? gt`Un-settling...` : gt`Un-settle`}
       actionDisabled={!canTriageThread || isUnsettling}

@@ -27,7 +27,6 @@ import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
 import { isHtmlDocumentPath } from "@t3tools/shared/filePreview";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
-import { useRemoteOpenResolution } from "./remoteOpen";
 import { toastManager } from "./components/ui/toast";
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages } from "gt-react";
@@ -125,19 +124,17 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const resolve = useMessages();
   const remoteOpen = useRemoteOpenResolution(environmentId);
-  const opensInBrowserFor = (target: FileContextMenuTarget) =>
-    fileContextMenuOpensInBrowser(
-      resolveFileContextMenuAbsolutePath(target) ?? target.filePath,
-      remoteOpen.isResolved && remoteOpen.state.mode === "local-exec",
-    );
-
-  const remoteOpen = useRemoteOpenResolution(environmentId);
   const remoteCapableEditors = useRemoteCapableEditors();
   const mode = environmentId !== null && remoteOpen.isResolved ? remoteOpen.state.mode : null;
   // Shell actions run on the server host, which is the viewer's machine only in local-exec.
   const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const isLocalExec = mode === "local-exec" && canOperateHost;
   const remoteHost = remoteOpen.state.mode === "remote-links" ? remoteOpen.state.host : null;
+  const opensInBrowserFor = (target: FileContextMenuTarget) =>
+    fileContextMenuOpensInBrowser(
+      resolveFileContextMenuAbsolutePath(target) ?? target.filePath,
+      isLocalExec,
+    );
 
   const availableEditors = isLocalExec
     ? (serverConfig?.availableEditors ?? [])

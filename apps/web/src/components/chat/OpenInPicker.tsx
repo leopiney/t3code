@@ -23,12 +23,7 @@ import {
 } from "../../remoteOpen";
 import { useEnvironment } from "../../state/environments";
 import { isHtmlDocumentPath } from "@t3tools/shared/filePreview";
-import {
-  ChevronDownIcon,
-  FolderClosedIcon,
-  GlobeIcon,
-  SquareArrowOutUpRightIcon,
-} from "lucide-react";
+import { ChevronDownIcon, GlobeIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
 import { Group, GroupSeparator } from "../ui/group";
 import {
@@ -134,6 +129,8 @@ export const OpenInPicker = memo(function OpenInPicker({
     });
     return result._tag === "Success";
   };
+  const isEditorUnavailable = (editor: EditorId | null) =>
+    editor === "file-manager" && fileManagerAction === "unavailable";
 
   const openInEditor = async (editorId: EditorId | null): Promise<boolean> => {
     if (!openInCwd) return false;
@@ -297,7 +294,7 @@ export const OpenInPicker = memo(function OpenInPicker({
       disabled={
         opensHtmlInSystemBrowser
           ? !openInCwd || !canOpenEditor
-          : !preferredEditor || !openInCwd || !canOpenEditor
+          : !preferredEditor || !openInCwd || !canOpenEditor || isEditorUnavailable(preferredEditor)
       }
       {...(enableShortcut && !backgroundThread ? { [OPEN_FAVORITE_EDITOR_ATTRIBUTE]: "" } : {})}
       onClick={() => {

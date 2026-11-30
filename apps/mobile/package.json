@@ -54,10 +54,11 @@
   },
   "dependencies": {
     "@clerk/expo": "catalog:",
-    "@clerk/expo-native-components": "0.4.4",
+    "@clerk/expo-native-components": "0.4.8",
     "@config-plugins/react-native-webrtc": "15.0.2",
     "@effect/atom-react": "catalog:",
     "@elevenlabs/react-native": "1.2.34",
+    "@exodus/bytes": "1.15.1",
     "@expo-google-fonts/dm-sans": "^0.4.2",
     "@expo/metro-runtime": "~58.0.17",
     "@expo/ui": "58.0.29",

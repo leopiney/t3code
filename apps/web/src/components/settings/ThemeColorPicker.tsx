@@ -296,39 +296,37 @@ export function ThemeColorPicker({
         if (cancelledRef.current) onEditCancel?.();
       }}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <PopoverTrigger
-              render={
-                <button
-                  aria-label={gt("Choose {label} color", { label })}
-                  className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/30 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                  onFocus={onInteract}
-                  onPointerDown={onInteract}
-                  type="button"
-                >
-                  {spectrum ? (
-                    <span
-                      aria-hidden
-                      className="absolute inset-0 rounded-full"
-                      style={{ background: SPECTRUM_RING }}
-                    />
-                  ) : null}
+      <SharedTooltipTrigger
+        render={
+          <PopoverTrigger
+            render={
+              <button
+                aria-label={gt("Choose {label} color", { label })}
+                className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/30 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                onFocus={onInteract}
+                onPointerDown={onInteract}
+                type="button"
+              >
+                {spectrum ? (
                   <span
-                    className={cn(
-                      "absolute rounded-full shadow-sm",
-                      spectrum ? "inset-[3px]" : "inset-0",
-                    )}
-                    style={{ backgroundColor: value }}
+                    aria-hidden
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: SPECTRUM_RING }}
                   />
-                </button>
-              }
-            />
-          }
-        />
-        <TooltipPopup side="top">{gt("Choose {label} color", { label })}</TooltipPopup>
-      </Tooltip>
+                ) : null}
+                <span
+                  className={cn(
+                    "absolute rounded-full shadow-sm",
+                    spectrum ? "inset-[3px]" : "inset-0",
+                  )}
+                  style={{ backgroundColor: value }}
+                />
+              </button>
+            }
+          />
+        }
+        label={gt("Choose {label} color", { label })}
+      />
       <PopoverPopup
         align="end"
         padding="none"

@@ -4,7 +4,40 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   fileContextMenuOpensInBrowser,
   resolveFileContextMenuAbsolutePath,
+  useFileContextMenu,
 } from "./fileContextMenu";
+import type { RemoteOpenResolution } from "./remoteOpen";
+
+const state = vi.hoisted(() => ({
+  remoteOpen: { state: { mode: "local-exec" }, isResolved: true } as RemoteOpenResolution,
+  openInEditor: vi.fn(async () => ({ _tag: "Success" })),
+  openRemoteEditorUrl: vi.fn(async (_url: string) => true),
+}));
+
+vi.mock("@effect/atom-react", () => ({
+  useAtomValue: () => ({
+    availableEditors: ["cursor", "file-manager"],
+    shellRevealInFileManager: true,
+    shellRevealInFileManagerKind: "xdg-open",
+    environment: { platform: { os: "linux" } },
+  }),
+}));
+vi.mock("gt-react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("gt-react")>()),
+  useMessages: () => (text: string) => text,
+}));
+vi.mock(import("./state/session"), async (original) => ({
+  ...(await original()),
+  useEnvironmentScope: () => true,
+}));
+vi.mock("./editorMenuIcons", () => ({ useEditorMenuIcons: () => new Map() }));
+vi.mock("./state/use-atom-command", () => ({ useAtomCommand: () => state.openInEditor }));
+vi.mock(import("./remoteOpen"), async (original) => ({
+  ...(await original()),
+  useRemoteOpenResolution: () => state.remoteOpen,
+  useRemoteCapableEditors: () => ["vscode"],
+  openRemoteEditorUrl: state.openRemoteEditorUrl,
+}));
 
 const BASE_TARGET = {
   environmentId: EnvironmentId.make("environment-local"),

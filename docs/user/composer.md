@@ -210,22 +210,10 @@ File links point to the file on the environment's machine, so moving or deleting
 
 ## Files outside the workspace
 
-Follow an agent's file link to read a report or other file outside the workspace.
-These files open read-only in the file viewer. An HTML preview there cannot load
-scripts, styles, or images from neighboring files. Opening that HTML file in the
-system browser loads those files from its folder.
+Following an agent's file link to a file outside the workspace opens it read-only. External HTML files cannot load neighboring scripts, styles, or images.
 
 ## HTML and PDF files in the file viewer
 
-On web and desktop, the file viewer shows HTML and PDF files as rendered pages.
-A plain click on an HTML file in chat, the terminal, or a file menu opens it in
-the system browser. Cmd-click or Ctrl-click opens it in the preferred editor, and
-**Open in editor** does the same. A link to a specific line opens the source in
-the file viewer. Switch an HTML file to source view to read its markup. HTML
-previews cannot access your T3 Code session.
+On web and desktop, HTML and PDF files open rendered (HTML previews are sandboxed from your T3 Code session; line-specific HTML links open source view). On mobile, PDFs open in the native iOS viewer or an installed Android viewer.
 
-The file viewer recognizes images, HTML, and PDF files by their filename extension,
-including filenames or folders containing `#` or `?`.
-
-On mobile, select a PDF attachment or link to open it. iOS uses the native viewer;
-Android opens a compatible installed file viewer.
+A plain click on an HTML file in chat, the terminal, or a file menu opens it in the system browser, which also loads its neighboring scripts, styles, and images. Cmd-click or Ctrl-click opens it in the preferred editor instead.

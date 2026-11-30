@@ -138,6 +138,9 @@ function statusSince(status: ThreadStatus, thread: EnvironmentThreadShell): numb
       const pending = thread.source.pendingRuntimeRequest;
       return pending === null ? null : DateTime.toEpochMillis(pending.createdAt);
     }
+    case "connecting":
+    case "reconnecting":
+    case "offline":
     case "preparing":
     case "working":
     case "waiting":
@@ -216,6 +219,9 @@ const STATUS_RANK: Record<ThreadStatus, number> = {
   request: 0,
   failed: 0,
   limited: 0,
+  connecting: 1,
+  reconnecting: 1,
+  offline: 1,
   preparing: 1,
   working: 1,
   waiting: 1,
@@ -289,6 +295,11 @@ function voiceStatusText(row: VoiceThreadRow, now: number): string {
       return "has a question for the user";
     case "request":
       return "has a guest message waiting for review";
+    case "connecting":
+    case "reconnecting":
+      return "working, reconnecting to its environment";
+    case "offline":
+      return "was working when its environment went offline";
     case "preparing":
       return "preparing a worktree";
     case "working":

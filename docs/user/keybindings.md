@@ -24,15 +24,14 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat → Send shortcut** (`Shift+Enter` always inserts a newline).
 
+`Shift+Tab` in the composer cycles effort forward one level without opening the picker, wrapping from the highest level to the lowest. Bind **Composer: Decrease Effort** to step the other way (unbound by default). In a code block, `Shift+Tab` still changes indentation.
+
 In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right` to return to search or move into effort levels, and `Up`/`Down`/`Enter` to select.
 
 ## Copy pull request and thread references
 
-`shift+tab` cycles effort forward one level without opening the picker. It wraps
-from the highest level to the lowest. Bind **Composer: Decrease Effort** to step
-the other way; that shortcut is unbound by default. In a code block, `shift+tab`
-still changes indentation. Change the cycle under **Composer: Increase Effort**
-in Keybindings.
+- `mod+shift+c`: Copies the open PR's URL (or copies a thread chip link when no PR is open).
+- `mod+shift+k`: Copies the open PR's `#number`.
 
 Remap under **Copy Link or Thread** and **Copy Number** in **Settings → Keybindings**.
 

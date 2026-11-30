@@ -74,16 +74,9 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web, deskt
 | **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                  |
 | **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archive**. Refuses new messages (including from agents and scheduled tasks) until unarchived. |
 
-Agents can settle a thread too, in any project, when you ask them to wrap it up. An agent
-can leave a short closing note, such as "done" or "wrapped up". The note appears on the
-thread's settled line and when you hover the thread in the sidebar. Un-settling clears it.
+Agents can settle a thread too when you ask them to wrap it up, and can leave a short closing note such as "done". The note appears on the thread's settled line and when you hover it in the sidebar. Un-settling clears it.
 
-To reclaim disk space from settled work, turn on **Run in the thread's worktree when the
-thread settles** for one of the project's actions, or set `"runOnSettle": true` on a
-`t3.json` script, for example `cargo clean`. It runs each time a thread in its own
-worktree settles, manually or automatically, even if a terminal there still runs a
-command such as a dev server. Threads in the project's main checkout skip it. Its terminal
-closes when the command succeeds and stays open when it fails.
+> Tip: If a scheduled task targets a thread, settle it instead of archiving—archiving causes scheduled runs to fail.
 
 ### Settlement rules and hooks
 

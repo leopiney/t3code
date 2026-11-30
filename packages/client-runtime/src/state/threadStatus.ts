@@ -1,6 +1,9 @@
-import type { EnvironmentThreadShell } from "./models.ts";
+import { type EnvironmentThreadShell, resolveThreadConnectionStatus } from "./models.ts";
 
 export type ThreadStatus =
+  | "connecting"
+  | "reconnecting"
+  | "offline"
   | "approval"
   | "input"
   | "request"
@@ -19,7 +22,10 @@ export type ThreadStatusInput = Pick<
   | "pendingGuestMessageCount"
   | "runtime"
   | "blockedOnThreadWait"
->;
+  | "connectionPhase"
+> & {
+  readonly pendingBackgroundTasks?: EnvironmentThreadShell["pendingBackgroundTasks"];
+};
 
 export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") {
@@ -32,6 +38,8 @@ export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
   if ((thread.pendingGuestMessageCount ?? 0) > 0) {
     return "request";
   }
+  const connectionStatus = resolveThreadConnectionStatus(thread);
+  if (connectionStatus !== null) return connectionStatus;
   if (thread.runtime?.status === "running" && thread.blockedOnThreadWait === true) {
     return "waiting";
   }

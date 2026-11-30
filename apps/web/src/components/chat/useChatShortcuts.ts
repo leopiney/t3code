@@ -30,7 +30,7 @@ function isBareShiftTab(event: KeyboardEvent): boolean {
   );
 }
 
-/** Returning false lets the key event through untouched. */
+/** Returning false lets the key through, except for cycling while a terminal owns focus. */
 type ChatShortcutHandler = (context: {
   readonly event: KeyboardEvent;
   readonly terminalFocusOwner: TerminalFocusOwner | null;

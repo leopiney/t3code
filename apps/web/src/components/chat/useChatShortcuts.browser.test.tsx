@@ -1,5 +1,4 @@
 import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts";
-import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { expect, it } from "vite-plus/test";

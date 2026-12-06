@@ -1,7 +1,7 @@
 // @effect-diagnostics globalTimers:off - The gate's completion grace runs in web and native clients, outside an Effect runtime.
 import type { EnvironmentThreadShell } from "./models.ts";
 import { WORKING_EXIT_GRACE_MS } from "./threadInbox.ts";
-import { resolveThreadStatus, type ThreadStatus, type ThreadStatusInput } from "./threadStatus.ts";
+import { resolveThreadListStatus, type ThreadListStatus, type ThreadListStatusInput } from "./threadStatus.ts";
 
 export type ThreadNotificationKind = "input" | "completion";
 
@@ -15,7 +15,7 @@ export interface ThreadNotificationObservation {
 }
 
 export interface ThreadNotificationState extends ThreadNotificationObservation {
-  readonly status: ThreadStatus;
+  readonly status: ThreadListStatus;
 }
 
 /** Runs `run` after `delayMs` and returns its cancel. */
@@ -28,9 +28,9 @@ const scheduleWithTimers: ThreadNotificationSchedule = (delayMs, run) => {
 
 /** A failed latest run reads as failed even once the runtime moved on to idle. */
 export function observeThreadNotification(
-  thread: Pick<EnvironmentThreadShell, "latestRun"> & ThreadStatusInput,
+  thread: Pick<EnvironmentThreadShell, "latestRun"> & ThreadListStatusInput,
 ): ThreadNotificationState {
-  let status = resolveThreadStatus(thread);
+  let status = resolveThreadListStatus(thread);
   if (status === "ready" && thread.latestRun?.status === "failed") status = "failed";
   const attention =
     status === "input" ||

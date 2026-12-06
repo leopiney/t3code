@@ -211,6 +211,8 @@ import * as Workflows from "../src/workflows/Workflows.ts";
 import * as LayoutCommandApprovalWrites from "../src/workspace/LayoutCommandApprovalWrites.ts";
 import { ThreadWorktreeRestore } from "../src/workspace/restoreMissingWorktree.ts";
 import * as TaskFolders from "../src/workspace/TaskFolders.ts";
+import * as VoiceAgentService from "../src/voice/VoiceAgentService.ts";
+import * as VoiceMcpTools from "../src/voice/VoiceMcpTools.ts";
 import * as WorkspaceEntries from "../src/workspace/WorkspaceEntries.ts";
 import * as WorkspaceFileSystem from "../src/workspace/WorkspaceFileSystem.ts";
 import * as WorkspaceFolders from "../src/workspace/WorkspaceFolders.ts";
@@ -1404,6 +1406,8 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
               truncated: false,
             }),
         }),
+        Layer.mock(VoiceAgentService.VoiceAgentService)({}),
+        Layer.mock(VoiceMcpTools.VoiceMcpTools)({ definitions: [] }),
         Layer.mock(WorkspaceFolders.WorkspaceFolders)({}),
         Layer.mock(TaskFolders.TaskFolders)({}),
         Layer.mock(ThreadWorktreeRestore)({}),

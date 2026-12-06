@@ -1711,6 +1711,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
   "/settings/voice-agent": null,
+  "/settings/tools": null,
   "/settings/maintenance": null,
   "/settings/labs": null,
   "/settings/about": null,

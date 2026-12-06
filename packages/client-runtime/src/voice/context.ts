@@ -18,7 +18,7 @@ import {
 import { observeThreadNotification } from "../state/threadNotificationGate.ts";
 import type { ThreadPendingApproval, ThreadPendingUserInput } from "../state/threadRequests.ts";
 import { effectiveSnoozed } from "../state/threadSettled.ts";
-import type { ThreadStatus } from "../state/threadStatus.ts";
+import type { ThreadListStatus } from "../state/threadStatus.ts";
 import { commandDisplayText } from "../work-log/commandLabel.ts";
 import type {
   VoiceChildRequests,
@@ -130,7 +130,7 @@ export function voiceProjectLabels(
   );
 }
 
-function statusSince(status: ThreadStatus, thread: EnvironmentThreadShell): number | null {
+function statusSince(status: ThreadListStatus, thread: EnvironmentThreadShell): number | null {
   const run = thread.latestRun;
   switch (status) {
     case "approval":
@@ -213,7 +213,7 @@ export function buildVoiceThreadRows(
   return rows;
 }
 
-const STATUS_RANK: Record<ThreadStatus, number> = {
+const STATUS_RANK: Record<ThreadListStatus, number> = {
   approval: 0,
   input: 0,
   request: 0,

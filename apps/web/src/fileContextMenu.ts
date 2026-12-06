@@ -26,7 +26,6 @@ import { useEnvironmentScope } from "./state/session";
 import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
 import { isHtmlDocumentPath } from "@t3tools/shared/filePreview";
-import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { toastManager } from "./components/ui/toast";
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages } from "gt-react";
@@ -89,8 +88,8 @@ function buildFileContextMenuItems(input: {
     items.push({
       id: "open",
       label: input.opensInBrowser
-        ? input.resolve(msg("Open in browser"))
-        : input.resolve(msg("Open", { $context: "verb, opens a file" })),
+        ? input.resolve(msg`Open in browser`)
+        : input.resolve(msg({ context: "verb, opens a file" })`Open`),
       icon: input.opensInBrowser ? "globe" : "pencil",
     });
   }

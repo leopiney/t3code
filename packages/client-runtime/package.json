@@ -604,10 +604,6 @@
       "types": "./src/state/threadSettled.ts",
       "default": "./src/state/threadSettled.ts"
     },
-    "./state/thread-status": {
-      "types": "./src/state/threadStatus.ts",
-      "default": "./src/state/threadStatus.ts"
-    },
     "./state/thread-notification-gate": {
       "types": "./src/state/threadNotificationGate.ts",
       "default": "./src/state/threadNotificationGate.ts"

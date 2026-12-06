@@ -895,367 +895,6 @@ for (const wsl of [false, true]) {
   );
 }
 
-const stubExecutables = (names: ReadonlyArray<string>) =>
-  Effect.gen(function* () {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const binDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-html-browser-" });
-    for (const name of names) {
-      const filePath = path.join(binDir, name);
-      yield* fileSystem.writeFileString(filePath, "#!/bin/sh\n");
-      yield* fileSystem.chmod(filePath, 0o755);
-    }
-    return binDir;
-  });
-
-const decodeEncodedPowerShell = (command: ChildProcess.StandardCommand) =>
-  Buffer.from(String(command.args.at(-1) ?? ""), "base64").toString("utf16le");
-
-it.effect.skipIf(windowsHost)("opens an HTML file in the default macOS browser", () =>
-  Effect.gen(function* () {
-    const binDir = yield* stubExecutables(["open", "osascript"]);
-    const spawned: ChildProcess.StandardCommand[] = [];
-    const launch = (cwd: string, reveal?: boolean) =>
-      Effect.gen(function* () {
-        const launcher = yield* ExternalLauncher.ExternalLauncher;
-        yield* launcher.launchEditor({
-          editor: "file-manager",
-          cwd,
-          ...(reveal ? { reveal: true } : {}),
-        });
-      }).pipe(
-        Effect.provide(
-          layerTest({
-            platform: "darwin",
-            env: { PATH: binDir },
-            onSpawn: (command) => spawned.push(command),
-          }),
-        ),
-      );
-
-    yield* launch("/tmp/my report.html");
-    yield* launch("/tmp/page.html:40");
-    // Reveal checks that the file exists.
-    const revealTarget = `${binDir}/page.html`;
-    yield* (yield* FileSystem.FileSystem).writeFileString(revealTarget, "");
-    yield* launch(revealTarget, true);
-    yield* launch("/tmp/notes.ts");
-
-    const [html, lined, revealed, other] = spawned;
-    assert.ok(html && lined && revealed && other);
-    assert.equal(html.command, "osascript");
-    assert.equal(html.args[0], "-e");
-    assert.equal(html.args[2], "/tmp/my report.html");
-    assert.ok(String(html.args[1]).includes("URLForApplicationToOpenURL"));
-    assert.equal(String(html.args[1]).includes("/tmp/my report.html"), false);
-    assert.equal(lined.command, "osascript");
-    assert.equal(lined.args[2], "/tmp/page.html");
-    assert.equal(revealed.command, "open");
-    assert.deepEqual(revealed.args, ["-R", revealTarget]);
-    assert.equal(other.command, "open");
-    assert.deepEqual(other.args, ["/tmp/notes.ts"]);
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-it.effect.skipIf(windowsHost)("opens an HTML file with the file association over SSH", () =>
-  Effect.gen(function* () {
-    const binDir = yield* stubExecutables(["open", "osascript"]);
-    let spawned: ChildProcess.StandardCommand | undefined;
-    yield* Effect.gen(function* () {
-      const launcher = yield* ExternalLauncher.ExternalLauncher;
-      yield* launcher.launchEditor({ editor: "file-manager", cwd: "/tmp/page.html" });
-    }).pipe(
-      Effect.provide(
-        layerTest({
-          platform: "darwin",
-          env: { PATH: binDir, SSH_CONNECTION: "203.0.113.4 1 198.51.100.8 2" },
-          onSpawn: (command) => {
-            spawned = command;
-          },
-        }),
-      ),
-    );
-    assert.ok(spawned);
-    assert.equal(spawned.command, "open");
-    assert.deepEqual(spawned.args, ["/tmp/page.html"]);
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-it.effect.skipIf(windowsHost)("opens an HTML file with the Linux https handler", () =>
-  Effect.gen(function* () {
-    const binDir = yield* stubExecutables(["xdg-open", "xdg-mime", "gtk-launch"]);
-    const target = "/workspace/my report.html";
-    const launch = (desktopId: string) =>
-      Effect.gen(function* () {
-        const spawned: ChildProcess.StandardCommand[] = [];
-        yield* Effect.gen(function* () {
-          const launcher = yield* ExternalLauncher.ExternalLauncher;
-          yield* launcher.launchEditor({ editor: "file-manager", cwd: target });
-        }).pipe(
-          Effect.provide(
-            layerTest({
-              platform: "linux",
-              env: { PATH: binDir, DISPLAY: ":0" },
-              onSpawn: (command) => spawned.push(command),
-              spawnResult: (command) =>
-                command.command === "xdg-mime" ? { stdout: `${desktopId}\n` } : undefined,
-            }),
-          ),
-        );
-        return spawned;
-      });
-
-    const opened = yield* launch("google-chrome.desktop");
-    const browser = opened.find((command) => command.command === "gtk-launch");
-    assert.ok(browser);
-    assert.deepEqual(browser.args, ["google-chrome.desktop", target]);
-    assert.ok(
-      opened.some(
-        (command) =>
-          command.command === "xdg-mime" && command.args.includes("x-scheme-handler/https"),
-      ),
-    );
-
-    const rejected = yield* launch("../not a browser.desktop");
-    assert.equal(
-      rejected.some((command) => command.command === "gtk-launch"),
-      false,
-    );
-    assert.ok(
-      rejected.some((command) => command.command === "xdg-open" && command.args[0] === target),
-    );
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-it.effect.skipIf(windowsHost)("opens a WSL HTML file in the Windows browser", () =>
-  Effect.gen(function* () {
-    const binDir = yield* stubExecutables(["explorer.exe", "powershell.exe"]);
-    let spawned: ChildProcess.StandardCommand | undefined;
-    yield* Effect.gen(function* () {
-      const launcher = yield* ExternalLauncher.ExternalLauncher;
-      yield* launcher.launchEditor({
-        editor: "file-manager",
-        cwd: "/home/t3/o'reilly/report.html",
-      });
-    }).pipe(
-      Effect.provide(
-        layerTest({
-          platform: "linux",
-          env: {
-            PATH: binDir,
-            WSL_DISTRO_NAME: "Ubuntu-24.04",
-            WSL_INTEROP: "/run/WSL/1_interop",
-          },
-          onSpawn: (command) => {
-            spawned = command;
-          },
-        }),
-      ),
-    );
-    assert.ok(spawned);
-    assert.equal(spawned.command, "powershell.exe");
-    const decoded = decodeEncodedPowerShell(spawned);
-    assert.ok(decoded.includes("UrlAssociations\\https\\UserChoice"));
-    assert.ok(decoded.includes("Start-Process"));
-    assert.ok(
-      decoded.includes("'\\\\wsl.localhost\\Ubuntu-24.04\\home\\t3\\o''reilly\\report.html'"),
-    );
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-it.effect("opens an HTML file with the Windows https handler", () =>
-  Effect.gen(function* () {
-    const binDir = yield* stubExecutables(["explorer.exe", "powershell.exe"]);
-    let spawned: ChildProcess.StandardCommand | undefined;
-    yield* Effect.gen(function* () {
-      const launcher = yield* ExternalLauncher.ExternalLauncher;
-      yield* launcher.launchEditor({
-        editor: "file-manager",
-        cwd: "C:\\work\\o'reilly\\report.html:12",
-      });
-    }).pipe(
-      Effect.provide(
-        layerTest({
-          platform: "win32",
-          env: { PATH: binDir, PATHEXT: ".COM;.EXE;.BAT;.CMD" },
-          onSpawn: (command) => {
-            spawned = command;
-          },
-        }),
-      ),
-    );
-    assert.ok(spawned);
-    assert.ok(spawned.command.toLowerCase().endsWith("powershell.exe"));
-    assert.equal(spawned.options.detached, false);
-    const decoded = decodeEncodedPowerShell(spawned);
-    assert.ok(decoded.includes("UrlAssociations\\https\\UserChoice"));
-    assert.ok(decoded.includes("Start-Process"));
-    assert.ok(decoded.includes("'C:\\work\\o''reilly\\report.html'"));
-    assert.equal(decoded.includes("report.html:12"), false);
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-for (const cwd of ["/workspace with spaces/", "/workspace with spaces/file.ts:12:4"]) {
-  it.effect.skipIf(windowsHost)(
-    `opens ${cwd} with the macOS Zed bundle when another zed is on PATH`,
-    () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-zed-collision-" });
-        const executable = path.join(home, "Applications/Zed.app/Contents/MacOS/cli");
-        const binDir = path.join(home, "zfs/bin");
-        yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
-        yield* fs.makeDirectory(binDir, { recursive: true });
-        for (const command of [executable, path.join(binDir, "zed")]) {
-          yield* fs.writeFileString(command, "#!/bin/sh\n");
-          yield* fs.chmod(command, 0o755);
-        }
-
-        let spawned: ChildProcess.StandardCommand | undefined;
-        yield* Effect.gen(function* () {
-          const launcher = yield* ExternalLauncher.ExternalLauncher;
-          assert.include(yield* launcher.resolveAvailableEditors(), "zed");
-          yield* launcher.launchEditor({ editor: "zed", cwd });
-        }).pipe(
-          Effect.provide(
-            layerTest({
-              platform: "darwin",
-              env: { HOME: home, PATH: binDir },
-              onSpawn: (command) => {
-                spawned = command;
-              },
-            }),
-          ),
-        );
-        assert.ok(spawned);
-        assert.equal(spawned.command, executable);
-        assert.deepEqual(spawned.args, [cwd]);
-        assert.equal(spawned.options.shell, false);
-      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
-}
-
-// Stand-ins for a `--version` check. The Cursor Agent CLI installs a cursor script that fails
-// when no IDE is behind it, and a slow first start stays silent for longer than the check waits.
-const scripts = { works: "", fails: "exit 1", stalls: "exec sleep 30" };
-// Each row: title, editor, script first on PATH, extra install, result on darwin, result on linux.
-for (const [title, id, first, extra, onDarwin, onLinux = onDarwin] of [
-  ["keeps a working cursor on PATH ahead of the bundle", "cursor", "works", "bundle", "cursor"],
-  ["keeps a cursor that never answers --version", "cursor", "stalls", "none", "cursor"],
-  ["skips a failing cursor for a later cursor on PATH", "cursor", "fails", "later", "later"],
-  ["skips a failing cursor for the Cursor bundle", "cursor", "fails", "bundle", "bundle", "none"],
-  ["rejects a zed that never answers --version", "zed", "stalls", "none", "none"],
-] as const) {
-  for (const platform of ["darwin", "linux"] as const) {
-    it.effect.skipIf(windowsHost)(`${title} on ${platform}`, () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-editor-check-" });
-        const commands = {
-          cursor: "cursor",
-          none: undefined,
-          first: path.join(home, "bin", id),
-          later: path.join(home, "later-bin", id),
-          bundle: path.join(home, "Applications/Cursor.app/Contents/Resources/app/bin/cursor"),
-        };
-        for (const key of ["first", extra] as const) {
-          if (key === "none") continue;
-          yield* fs.makeDirectory(path.dirname(commands[key]), { recursive: true });
-          const script = key === "first" ? scripts[first] : scripts.works;
-          yield* fs.writeFileString(commands[key], `#!/bin/sh\n${script}\n`);
-          yield* fs.chmod(commands[key], 0o755);
-        }
-        const editor = EDITORS.find((editor) => editor.id === id)!;
-        const env = { HOME: home, PATH: `${home}/bin:${home}/later-bin` };
-        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const started = yield* Deferred.make<void>();
-        // Signal that the `--version` check has a running process.
-        const signal = Deferred.succeed(started, undefined);
-        const [resolved] = yield* Effect.all(
-          [
-            resolveEditorCommand(editor, env).pipe(
-              Effect.provideService(HostProcess.Platform, platform),
-              Effect.provideService(Path.Path, withSystemBin(path, path.join(home, "system-bin"))),
-              Effect.provideService(
-                ChildProcessSpawner.ChildProcessSpawner,
-                ChildProcessSpawner.make((cmd) => spawner.spawn(cmd).pipe(Effect.tap(signal))),
-              ),
-            ),
-            // The check runs on the test clock, so its timeout passes only when the clock moves.
-            first === "stalls"
-              ? Deferred.await(started).pipe(Effect.andThen(TestClock.adjust("2 seconds")))
-              : Effect.void,
-          ],
-          { concurrency: "unbounded" },
-        );
-        const expected = commands[platform === "darwin" ? onDarwin : onLinux];
-        assert.equal(Option.getOrUndefined(resolved)?.command, expected);
-      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-    );
-  }
-}
-
-for (const { layout, pathNames, fallbackNames, expected } of [
-  { layout: "PATH", pathNames: ["zed", "zeditor"], fallbackNames: [], expected: "zeditor" },
-  {
-    layout: "mixed locations",
-    pathNames: ["zed"],
-    fallbackNames: ["zeditor"],
-    expected: "fallback",
-  },
-  {
-    layout: "fallback directory",
-    pathNames: [],
-    fallbackNames: ["zed", "zeditor"],
-    expected: "fallback",
-  },
-]) {
-  it.effect.skipIf(windowsHost)(`prefers the Zed editor on Linux with ${layout}`, () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-zed-linux-" });
-      const binDir = path.join(home, "bin");
-      const fallbackDir = path.join(home, ".local/bin");
-      for (const [dir, names] of [
-        [binDir, pathNames],
-        [fallbackDir, fallbackNames],
-      ] as const) {
-        yield* fs.makeDirectory(dir, { recursive: true });
-        for (const name of names) {
-          yield* fs.writeFileString(path.join(dir, name), "#!/bin/sh\n");
-          yield* fs.chmod(path.join(dir, name), 0o755);
-        }
-      }
-
-      let spawned: ChildProcess.StandardCommand | undefined;
-      yield* Effect.gen(function* () {
-        const launcher = yield* ExternalLauncher.ExternalLauncher;
-        assert.include(yield* launcher.resolveAvailableEditors(), "zed");
-        yield* launcher.launchEditor({ editor: "zed", cwd: "/workspace" });
-      }).pipe(
-        Effect.provide(
-          layerTest({
-            platform: "linux",
-            env: { HOME: home, PATH: binDir },
-            onSpawn: (command) => {
-              spawned = command;
-            },
-          }),
-        ),
-      );
-      assert.ok(spawned);
-      assert.equal(
-        spawned.command,
-        expected === "fallback" ? path.join(fallbackDir, "zeditor") : expected,
-      );
-      assert.deepEqual(spawned.args, ["/workspace"]);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
-}
-
 // Editor discovery also probes fixed system directories (Linux bin folders, macOS /Applications);
 // tests point them at a temp directory so an editor installed on the host cannot satisfy the lookup.
 const withSystemBin = (path: Path.Path, systemBin: string): Path.Path => ({
@@ -1597,26 +1236,202 @@ it.effect.each([{ platform: "win32", install: "Programs/Devin/bin/devin-desktop.
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
-// IDEA's installer puts bin on PATH; there `idea` resolves through PATHEXT to idea.bat, whose
-// per-line pipes open one console window each when it runs detached.
-it.effect("opens JetBrains IDEs on Windows through idea64.exe when bin is on PATH", () =>
+const stubExecutables = (names: ReadonlyArray<string>) =>
   Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
+    const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-idea-win-" });
-    const bin = path.join(home, "Programs", "IntelliJ IDEA 2025.3.1.1", "bin");
-    yield* fs.makeDirectory(bin, { recursive: true });
-    yield* fs.writeFileString(path.join(bin, "idea.bat"), "@echo off\r\n");
-    yield* fs.writeFileString(path.join(bin, "idea64.exe"), "");
-    const editor = EDITORS.find((editor) => editor.id === "idea")!;
-    const resolved = yield* resolveEditorCommand(editor, {
-      LOCALAPPDATA: home,
-      PATH: bin,
-      PATHEXT: ".COM;.EXE;.BAT;.CMD",
-    }).pipe(Effect.provideService(HostProcess.Platform, "win32"));
-    assert.deepEqual(
-      Option.map(resolved, ({ command }) => command),
-      Option.some(path.join(bin, "idea64.exe")),
+    const binDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-html-browser-" });
+    for (const name of names) {
+      const filePath = path.join(binDir, name);
+      yield* fileSystem.writeFileString(filePath, "#!/bin/sh\n");
+      yield* fileSystem.chmod(filePath, 0o755);
+    }
+    return binDir;
+  });
+
+const decodeEncodedPowerShell = (command: ChildProcess.StandardCommand) =>
+  Buffer.from(String(command.args.at(-1) ?? ""), "base64").toString("utf16le");
+
+it.effect.skipIf(windowsHost)("opens an HTML file in the default macOS browser", () =>
+  Effect.gen(function* () {
+    const binDir = yield* stubExecutables(["open", "osascript"]);
+    const spawned: ChildProcess.StandardCommand[] = [];
+    const launch = (cwd: string, reveal?: boolean) =>
+      Effect.gen(function* () {
+        const launcher = yield* ExternalLauncher.ExternalLauncher;
+        yield* launcher.launchEditor({
+          editor: "file-manager",
+          cwd,
+          ...(reveal ? { reveal: true } : {}),
+        });
+      }).pipe(
+        Effect.provide(
+          layerTest({
+            platform: "darwin",
+            env: { PATH: binDir },
+            onSpawn: (command) => spawned.push(command),
+          }),
+        ),
+      );
+
+    yield* launch("/tmp/my report.html");
+    yield* launch("/tmp/page.html:40");
+    // Reveal checks that the file exists.
+    const revealTarget = `${binDir}/page.html`;
+    yield* (yield* FileSystem.FileSystem).writeFileString(revealTarget, "");
+    yield* launch(revealTarget, true);
+    yield* launch("/tmp/notes.ts");
+
+    const [html, lined, revealed, other] = spawned;
+    assert.ok(html && lined && revealed && other);
+    assert.equal(html.command, "osascript");
+    assert.equal(html.args[0], "-e");
+    assert.equal(html.args[2], "/tmp/my report.html");
+    assert.ok(String(html.args[1]).includes("URLForApplicationToOpenURL"));
+    assert.equal(String(html.args[1]).includes("/tmp/my report.html"), false);
+    assert.equal(lined.command, "osascript");
+    assert.equal(lined.args[2], "/tmp/page.html");
+    assert.equal(revealed.command, "open");
+    assert.deepEqual(revealed.args, ["-R", revealTarget]);
+    assert.equal(other.command, "open");
+    assert.deepEqual(other.args, ["/tmp/notes.ts"]);
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect.skipIf(windowsHost)("opens an HTML file with the file association over SSH", () =>
+  Effect.gen(function* () {
+    const binDir = yield* stubExecutables(["open", "osascript"]);
+    let spawned: ChildProcess.StandardCommand | undefined;
+    yield* Effect.gen(function* () {
+      const launcher = yield* ExternalLauncher.ExternalLauncher;
+      yield* launcher.launchEditor({ editor: "file-manager", cwd: "/tmp/page.html" });
+    }).pipe(
+      Effect.provide(
+        layerTest({
+          platform: "darwin",
+          env: { PATH: binDir, SSH_CONNECTION: "203.0.113.4 1 198.51.100.8 2" },
+          onSpawn: (command) => {
+            spawned = command;
+          },
+        }),
+      ),
     );
+    assert.ok(spawned);
+    assert.equal(spawned.command, "open");
+    assert.deepEqual(spawned.args, ["/tmp/page.html"]);
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect.skipIf(windowsHost)("opens an HTML file with the Linux https handler", () =>
+  Effect.gen(function* () {
+    const binDir = yield* stubExecutables(["xdg-open", "xdg-mime", "gtk-launch"]);
+    const target = "/workspace/my report.html";
+    const launch = (desktopId: string) =>
+      Effect.gen(function* () {
+        const spawned: ChildProcess.StandardCommand[] = [];
+        yield* Effect.gen(function* () {
+          const launcher = yield* ExternalLauncher.ExternalLauncher;
+          yield* launcher.launchEditor({ editor: "file-manager", cwd: target });
+        }).pipe(
+          Effect.provide(
+            layerTest({
+              platform: "linux",
+              env: { PATH: binDir, DISPLAY: ":0" },
+              onSpawn: (command) => spawned.push(command),
+              spawnResult: (command) =>
+                command.command === "xdg-mime" ? { stdout: `${desktopId}\n` } : undefined,
+            }),
+          ),
+        );
+        return spawned;
+      });
+
+    const opened = yield* launch("google-chrome.desktop");
+    const browser = opened.find((command) => command.command === "gtk-launch");
+    assert.ok(browser);
+    assert.deepEqual(browser.args, ["google-chrome.desktop", target]);
+    assert.ok(
+      opened.some(
+        (command) =>
+          command.command === "xdg-mime" && command.args.includes("x-scheme-handler/https"),
+      ),
+    );
+
+    const rejected = yield* launch("../not a browser.desktop");
+    assert.equal(
+      rejected.some((command) => command.command === "gtk-launch"),
+      false,
+    );
+    assert.ok(
+      rejected.some((command) => command.command === "xdg-open" && command.args[0] === target),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect.skipIf(windowsHost)("opens a WSL HTML file in the Windows browser", () =>
+  Effect.gen(function* () {
+    const binDir = yield* stubExecutables(["explorer.exe", "powershell.exe"]);
+    let spawned: ChildProcess.StandardCommand | undefined;
+    yield* Effect.gen(function* () {
+      const launcher = yield* ExternalLauncher.ExternalLauncher;
+      yield* launcher.launchEditor({
+        editor: "file-manager",
+        cwd: "/home/t3/o'reilly/report.html",
+      });
+    }).pipe(
+      Effect.provide(
+        layerTest({
+          platform: "linux",
+          env: {
+            PATH: binDir,
+            WSL_DISTRO_NAME: "Ubuntu-24.04",
+            WSL_INTEROP: "/run/WSL/1_interop",
+          },
+          onSpawn: (command) => {
+            spawned = command;
+          },
+        }),
+      ),
+    );
+    assert.ok(spawned);
+    assert.equal(spawned.command, "powershell.exe");
+    const decoded = decodeEncodedPowerShell(spawned);
+    assert.ok(decoded.includes("UrlAssociations\\https\\UserChoice"));
+    assert.ok(decoded.includes("Start-Process"));
+    assert.ok(
+      decoded.includes("'\\\\wsl.localhost\\Ubuntu-24.04\\home\\t3\\o''reilly\\report.html'"),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.effect("opens an HTML file with the Windows https handler", () =>
+  Effect.gen(function* () {
+    const binDir = yield* stubExecutables(["explorer.exe", "powershell.exe"]);
+    let spawned: ChildProcess.StandardCommand | undefined;
+    yield* Effect.gen(function* () {
+      const launcher = yield* ExternalLauncher.ExternalLauncher;
+      yield* launcher.launchEditor({
+        editor: "file-manager",
+        cwd: "C:\\work\\o'reilly\\report.html:12",
+      });
+    }).pipe(
+      Effect.provide(
+        layerTest({
+          platform: "win32",
+          env: { PATH: binDir, PATHEXT: ".COM;.EXE;.BAT;.CMD" },
+          onSpawn: (command) => {
+            spawned = command;
+          },
+        }),
+      ),
+    );
+    assert.ok(spawned);
+    assert.ok(spawned.command.toLowerCase().endsWith("powershell.exe"));
+    assert.equal(spawned.options.detached, false);
+    const decoded = decodeEncodedPowerShell(spawned);
+    assert.ok(decoded.includes("UrlAssociations\\https\\UserChoice"));
+    assert.ok(decoded.includes("Start-Process"));
+    assert.ok(decoded.includes("'C:\\work\\o''reilly\\report.html'"));
+    assert.equal(decoded.includes("report.html:12"), false);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

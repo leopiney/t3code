@@ -662,8 +662,8 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const settledAt = activeThreadShell?.settledAt ?? null;
   const settledNote = activeThreadShell?.settledNote ?? null;
   const settledLabel = settledAt
-    ? gt("Settled {time}", { time: formatRelativeTimeLabel(settledAt, undefined, messages) })
-    : gt("Settled", { $context: "thread status" });
+    ? gt`Settled ${{ time: formatRelativeTimeLabel(settledAt, undefined, messages) }}`
+    : gt({ context: "thread status" })`Settled`;
   // Same rounding as the sidebar's snoozed shelf, so both read the same hour.
   const snoozeNow = `${nowMinute}:00.000Z`;
   const snoozeWake =
@@ -692,7 +692,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       icon={<CheckCircle2Icon />}
       label={
         settledNote
-          ? gt("{status}: {note}", { status: settledLabel, note: settledNote })
+          ? gt`${{ status: settledLabel }}: ${{ note: settledNote }}`
           : settledLabel
       }
       clockMinute={nowMinute}

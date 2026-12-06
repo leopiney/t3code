@@ -1,9 +1,9 @@
 import { ProviderInstanceId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveThreadStatus } from "./threadStatus.ts";
+import { resolveThreadListStatus } from "./threadStatus.ts";
 
-describe("resolveThreadStatus", () => {
+describe("resolveThreadListStatus", () => {
   const runtime = {
     status: "running" as const,
     activeRunId: null,
@@ -17,7 +17,7 @@ describe("resolveThreadStatus", () => {
 
   it("prioritizes awaiting input over a running runtime, below approval", () => {
     expect(
-      resolveThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingUserInput: true,
         runtime,
@@ -25,7 +25,7 @@ describe("resolveThreadStatus", () => {
       }),
     ).toBe("input");
     expect(
-      resolveThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingApprovals: true,
         hasPendingUserInput: true,
@@ -36,9 +36,9 @@ describe("resolveThreadStatus", () => {
   });
 
   it("shows a waiting guest message as a Request, below the agent's own requests", () => {
-    expect(resolveThreadStatus({ ...idle, pendingGuestMessageCount: 1, runtime })).toBe("request");
+    expect(resolveThreadListStatus({ ...idle, pendingGuestMessageCount: 1, runtime })).toBe("request");
     expect(
-      resolveThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingUserInput: true,
         pendingGuestMessageCount: 1,
@@ -53,36 +53,36 @@ describe("resolveThreadStatus", () => {
       lastError: "Plan limit reached",
       lastErrorClass: "usage_limit" as const,
     };
-    expect(resolveThreadStatus({ ...idle, runtime: limited })).toBe("limited");
-    expect(resolveThreadStatus({ ...idle, runtime: { ...limited, status: "running" } })).toBe(
+    expect(resolveThreadListStatus({ ...idle, runtime: limited })).toBe("limited");
+    expect(resolveThreadListStatus({ ...idle, runtime: { ...limited, status: "running" } })).toBe(
       "working",
     );
-    expect(resolveThreadStatus({ ...idle, runtime: { ...limited, status: "completed" } })).toBe(
+    expect(resolveThreadListStatus({ ...idle, runtime: { ...limited, status: "completed" } })).toBe(
       "ready",
     );
   });
 
   it("reports worktree setup as preparing, and failed only while the latest run failed", () => {
     expect(
-      resolveThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "preparing" as const },
       }),
     ).toBe("preparing");
     expect(
-      resolveThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "failed" as const, lastError: "boom" },
       }),
     ).toBe("failed");
     expect(
-      resolveThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "completed" as const, lastError: "persisted" },
       }),
     ).toBe("ready");
     expect(
-      resolveThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "idle" as const, lastError: "persisted" },
       }),

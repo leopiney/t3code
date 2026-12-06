@@ -176,12 +176,12 @@ export const OpenInPicker = memo(function OpenInPicker({
   const options = resolveOpenInOptions(navigator.platform, effectiveEditors, messages);
   const primaryOption = options.find(({ value }) => value === preferredEditor) ?? null;
   const primaryLabel = opensHtmlInSystemBrowser
-    ? gt("Open in system browser")
+    ? gt`Open in system browser`
     : isPanel
       ? primaryOption
-        ? gt("Open in {editor}", { editor: primaryOption.label })
-        : gt("Open in editor")
-      : gt("Open", { $context: "verb, opens the project in the preferred editor" });
+        ? gt`Open in ${{ editor: primaryOption.label }}`
+        : gt`Open in editor`
+      : gt({ context: "verb, opens the project in the preferred editor" })`Open`;
 
   const unavailableReason =
     remote.mode === "remote-unavailable"
@@ -278,9 +278,9 @@ export const OpenInPicker = memo(function OpenInPicker({
   }
 
   const primaryControlLabel = opensHtmlInSystemBrowser
-    ? gt("Open in system browser")
+    ? gt`Open in system browser`
     : compact
-      ? gt("Open file in preferred editor")
+      ? gt`Open file in preferred editor`
       : primaryLabel;
   const primaryControl = (
     <ThreadDetailsControl
@@ -300,7 +300,7 @@ export const OpenInPicker = memo(function OpenInPicker({
       onClick={() => {
         if (opensHtmlInSystemBrowser) {
           void openHtmlInSystemBrowser().then((opened) => {
-            if (opened) announce(gt("Opened in the system browser"));
+            if (opened) announce(gt`Opened in the system browser`);
           });
           return;
         }
@@ -348,7 +348,7 @@ export const OpenInPicker = memo(function OpenInPicker({
 
   return (
     <ActionGroup
-      aria-label={opensHtmlInSystemBrowser ? gt("Open in system browser") : gt("Open in editor")}
+      aria-label={opensHtmlInSystemBrowser ? gt`Open in system browser` : gt`Open in editor`}
       role="group"
       {...(isPanel
         ? { className: THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS, ref: panelAnchorRef }

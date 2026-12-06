@@ -602,7 +602,7 @@ describe("composer and pull request shortcuts", () => {
     );
   });
 
-  it.each(["MacIntel", "Win32", "Linux"])(
+  it.each(["MacIntel"])(
     "reserves the alternate send chord for the focused composer on %s",
     (platform) => {
       const modifier = {

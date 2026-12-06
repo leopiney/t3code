@@ -350,6 +350,14 @@
       }
     },
     {
+      "name": "@bufbuild/protobuf",
+      "version": "1.10.1",
+      "generatedNotice": {
+        "licenseId": "Apache-2.0",
+        "copyrights": ["Copyright 2021-2024 Buf Technologies, Inc."]
+      }
+    },
+    {
       "license": "MIT",
       "name": "@react-grab/cli",
       "sourceUrl": "https://github.com/aidenybai/react-grab/tree/main/packages/cli",

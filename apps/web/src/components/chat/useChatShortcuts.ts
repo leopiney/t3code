@@ -31,7 +31,7 @@ function isBareShiftTab(event: KeyboardEvent): boolean {
 }
 
 /** Returning false lets the key through, except for cycling while a terminal owns focus. */
-type ChatShortcutHandler = (context: {
+export type ChatShortcutHandler = (context: {
   readonly event: KeyboardEvent;
   readonly terminalFocusOwner: TerminalFocusOwner | null;
 }) => boolean | void;
@@ -191,6 +191,20 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
     // Code blocks and citation comments keep Shift+Tab.
     if (isBareShiftTab(event) && input.composerRef.current?.ownsShiftTab() === true) return;
+    if (isRightPanelShortcutBlockedByContextMenu(command)) return;
+    const isBlockedByOpenLayer =
+      command === "rightPanel.close" ||
+      command === "rightPanel.toggle" ||
+      command === "rightPanel.toggleMaximized" ||
+      command === "terminal.toggle";
+    if (isBlockedByOpenLayer && document.querySelector(OPEN_LAYER) !== null) return;
+    // Escape dismisses any open layer, the narrow right panel sheet included, before it stops.
+    if (
+      command === "thread.stop" &&
+      event.key === "Escape" &&
+      document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null
+    )
+      return;
     const run =
       input.commands[command] ??
       composerShortcutCommands(input.composerRef, input.branchToolbarRef)[command] ??

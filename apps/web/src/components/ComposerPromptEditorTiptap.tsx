@@ -1054,9 +1054,13 @@ function replaceSkillChips(
 function citationCommentButton(view: EditorView): HTMLElement | null {
   if (!view.state.selection.empty) return null;
   const { $from } = view.state.selection;
-  const citation = $from.nodeBefore;
+  const $citationEnd =
+    $from.pos === $from.end() && $from.nodeBefore?.text === " "
+      ? view.state.doc.resolve($from.pos - 1)
+      : $from;
+  const citation = $citationEnd.nodeBefore;
   if (citation?.type.name !== "composer-citation") return null;
-  const chip = view.nodeDOM($from.pos - citation.nodeSize);
+  const chip = view.nodeDOM($citationEnd.pos - citation.nodeSize);
   return chip instanceof HTMLElement
     ? chip.querySelector<HTMLElement>("[data-citation-comment-trigger]")
     : null;

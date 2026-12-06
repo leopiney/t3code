@@ -1,6 +1,7 @@
-import { type EnvironmentThreadShell, resolveThreadConnectionStatus } from "./models.ts";
+import { resolveThreadConnectionStatus, type EnvironmentThreadShell } from "./models.ts";
+import { hasUnseenRunFailure } from "./threadSettled.ts";
 
-export type ThreadStatus =
+export type ThreadListStatus =
   | "connecting"
   | "reconnecting"
   | "offline"
@@ -14,7 +15,7 @@ export type ThreadStatus =
   | "limited"
   | "ready";
 
-export type ThreadStatusInput = Pick<
+export type ThreadListStatusInput = Pick<
   EnvironmentThreadShell,
   | "hasPendingApprovals"
   | "hasPendingUserInput"
@@ -23,11 +24,32 @@ export type ThreadStatusInput = Pick<
   | "runtime"
   | "blockedOnThreadWait"
   | "connectionPhase"
+  | "remoteWorking"
 > & {
-  readonly pendingBackgroundTasks?: EnvironmentThreadShell["pendingBackgroundTasks"];
+  readonly pendingBackgroundTasks?: EnvironmentThreadShell["pendingBackgroundTasks"] | undefined;
 };
 
-export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
+export type ThreadUnseenCompletionInput = Pick<EnvironmentThreadShell, "latestRun"> & {
+  readonly lastVisitedAt?: string | null | undefined;
+};
+
+export type ThreadListRowStatusInput = ThreadListStatusInput & ThreadUnseenCompletionInput;
+
+export function hasUnseenCompletion(thread: ThreadUnseenCompletionInput): boolean {
+  const completedAt = thread.latestRun?.completedAt;
+  if (!completedAt) return false;
+  if (thread.latestRun?.status === "interrupted" || thread.latestRun?.status === "cancelled") {
+    return false;
+  }
+  const completedAtMs = Date.parse(completedAt);
+  if (Number.isNaN(completedAtMs)) return false;
+  if (!thread.lastVisitedAt) return false;
+  const lastVisitedAtMs = Date.parse(thread.lastVisitedAt);
+  if (Number.isNaN(lastVisitedAtMs)) return true;
+  return completedAtMs > lastVisitedAtMs;
+}
+
+export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadListStatus {
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") {
     return "approval";
   }
@@ -55,8 +77,42 @@ export function resolveThreadStatus(thread: ThreadStatusInput): ThreadStatus {
   if (thread.runtime?.status === "idle") {
     return "waiting";
   }
+  if (thread.remoteWorking) return "working";
   if (thread.runtime?.status === "failed") {
     return thread.runtime.lastErrorClass === "usage_limit" ? "limited" : "failed";
   }
   return "ready";
+}
+
+/** Row status: a failure the user has already opened settles to ready, like Done. */
+export function resolveThreadListRowStatus(thread: ThreadListRowStatusInput): ThreadListStatus {
+  const status = resolveThreadListStatus(thread);
+  // A runtime failure without a failed run has nothing to date it, so it stays.
+  if (status !== "failed" || thread.latestRun?.status !== "failed") return status;
+  return hasUnseenRunFailure(thread) ? status : "ready";
+}
+
+/** Whether a row steps back visually: it is busy, or it is read and has nothing new. */
+export function shouldRecedeThreadListRow(input: {
+  readonly status: ThreadListStatus;
+  readonly isUnread: boolean;
+  readonly isWoke: boolean;
+  readonly isActive: boolean;
+  readonly isSelected: boolean;
+}): boolean {
+  if (
+    input.isActive ||
+    input.isSelected ||
+    input.status === "input" ||
+    input.status === "request"
+  ) {
+    return false;
+  }
+  if (input.status === "preparing" || input.status === "working" || input.status === "waiting") {
+    return true;
+  }
+  if (input.status === "ready" || input.status === "approval") {
+    return !input.isUnread && !input.isWoke;
+  }
+  return false;
 }

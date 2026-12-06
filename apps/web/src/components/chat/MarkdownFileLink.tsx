@@ -149,7 +149,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
     void runFileLinkAction(
       onOpenInBrowser,
       "open-file-in-browser",
-      gt("Unable to open file in browser"),
+      gt`Unable to open file in browser`,
     );
   };
 
@@ -160,7 +160,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
     void runFileLinkAction(
       onOpenInSystemBrowser,
       "open-file-in-system-browser",
-      gt("Unable to open file in browser"),
+      gt`Unable to open file in browser`,
     );
   };
 
@@ -181,7 +181,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
           stackedThreadToast({
             type: "error",
             title,
-            description: error instanceof Error ? error.message : gt("An error occurred."),
+            description: error instanceof Error ? error.message : gt`An error occurred.`,
           }),
         );
       } catch (cause) {
@@ -190,7 +190,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
           stackedThreadToast({
             type: "error",
             title,
-            description: cause instanceof Error ? cause.message : gt("An error occurred."),
+            description: cause instanceof Error ? cause.message : gt`An error occurred.`,
           }),
         );
       }
@@ -276,13 +276,13 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       const copyItems = markdownFileCopyMenuItems({ targetPath, workspaceRelativePath });
       const clicked = await api.contextMenu.show(
         [
-          ...(onOpenMedia ? ([{ id: "preview-media", label: gt("Preview media") }] as const) : []),
+          ...(onOpenMedia ? ([{ id: "preview-media", label: gt`Preview media` }] as const) : []),
           ...(onOpenInSystemBrowser
-            ? ([{ id: "open-in-system-browser", label: gt("Open in system browser") }] as const)
+            ? ([{ id: "open-in-system-browser", label: gt`Open in system browser` }] as const)
             : []),
           ...(onOpen ? ([{ id: "open", label: openInEditorMenuLabel }] as const) : []),
           ...(onOpenInSystemBrowser && threadRef && panelPath
-            ? ([{ id: "open-in-viewer", label: gt("Open in file viewer") }] as const)
+            ? ([{ id: "open-in-viewer", label: gt`Open in file viewer` }] as const)
             : []),
           ...(onOpenInBrowser
             ? ([{ id: "open-in-browser", label: gt`Open in integrated browser` }] as const)

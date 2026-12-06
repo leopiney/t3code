@@ -541,6 +541,12 @@ function OpenCommandPaletteDialog(props: {
   const t3BudEnabled = useClientSettings(selectT3BudEnabled);
   const t3BudCallActive = useT3BudCallActive();
   const t3BudCallReady = useT3BudCallReady(t3BudEnabled);
+  const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
+    reportFailure: false,
+  });
+  const [workspaceFolderPending, setWorkspaceFolderPending] = useState(false);
+  const [workspaceFolderError, setWorkspaceFolderError] = useState<string | null>(null);
+  const workspaceFolderSubmitting = useRef(false);
   const createProject = useAtomCommand(projectEnvironment.create, {
     reportFailure: false,
   });

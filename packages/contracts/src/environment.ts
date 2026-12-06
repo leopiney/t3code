@@ -256,6 +256,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Server answers voice.createCallToken and voice.syncAgent and keeps `voiceAgent`
       settings. Older servers silently drop the ElevenLabs key patch. */
   voiceAgent: Schema.optionalKey(Schema.Boolean),
+  /** Max count-windowed stream chunks a single WebSocket Ack releases when `?ackWindow=<n>` is set. */
+  wsAckWindow: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
 });
 export type ExecutionEnvironmentCapabilities = typeof ExecutionEnvironmentCapabilities.Type;
 

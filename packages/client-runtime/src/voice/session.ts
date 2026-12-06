@@ -14,7 +14,7 @@ import {
   type ThreadNotificationKind,
 } from "../state/threadNotificationGate.ts";
 import { derivePendingThreadRequests } from "../state/threadRequests.ts";
-import type { ThreadStatus } from "../state/threadStatus.ts";
+import type { ThreadListStatus } from "../state/threadStatus.ts";
 import { AnnouncementQueue } from "./announcements.ts";
 import {
   buildVoiceSnapshot,
@@ -103,7 +103,7 @@ function voiceCallErrorMessage(error: unknown): string {
   return error instanceof Error && error.message.trim() !== "" ? error.message : String(error);
 }
 
-const ATTENTION_EVENTS: Partial<Record<ThreadStatus, VoiceEventKind>> = {
+const ATTENTION_EVENTS: Partial<Record<ThreadListStatus, VoiceEventKind>> = {
   approval: "approval",
   input: "input",
   request: "request",

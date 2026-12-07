@@ -86,12 +86,13 @@ function nextState(session: VoiceSession, matches: (state: VoiceSessionState) =>
 
 describe("VoiceSession", () => {
   it("tells of a finished thread aloud once the floor is free", async () => {
-    const { session, sent, started, advance } = await liveCall({
+    const { session, sent, advance } = await liveCall({
       threads: [shell("cart", workingFields("cart", T0 - 60_000))],
       read: async () =>
         projection({ messages: [message("answer", "assistant", "All 48 tests pass.")] }),
     });
-    started().callbacks.onModeChange("listening");
+    // No opening line: the call starts with the floor free.
+    expect(session.getSnapshot().mode).toBe("listening");
 
     session.setThreads(threads(shell("cart", finishedFields("cart", T0))));
     const delivered = nextState(session, (state) => state.feed.length === 1);

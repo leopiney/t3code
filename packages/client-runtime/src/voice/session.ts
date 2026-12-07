@@ -396,9 +396,9 @@ export class VoiceSession {
     const now = this.clock.now();
     call.connected = true;
     call.lastMessageAt = now;
-    // The agent opens with its first message.
-    call.announcements.agentSpeaking(true, now);
-    this.update({ status: "live", error: null, mode: "speaking" });
+    // The agent has no opening line: it listens until the user speaks.
+    call.announcements.agentSpeaking(false, now);
+    this.update({ status: "live", error: null, mode: "listening" });
     if (this.state.muted) {
       this.transportCall("Muting the microphone failed", () =>
         this.options.transport.setMicMuted(true),

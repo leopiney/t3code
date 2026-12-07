@@ -61,7 +61,7 @@ export type T3BudAnimal = typeof T3BudAnimal.Type;
 
 /** T3Bud's circle diameter in CSS px; the animal fills it. */
 export const MIN_T3BUD_SIZE = 40;
-export const MAX_T3BUD_SIZE = 128;
+export const MAX_T3BUD_SIZE = 512;
 export const T3BudSize = Schema.Int.check(
   Schema.isBetween({ minimum: MIN_T3BUD_SIZE, maximum: MAX_T3BUD_SIZE }),
 );

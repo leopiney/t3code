@@ -119,7 +119,8 @@ const iosBundleIdentifier = isIosPersonalTeamBuild
   : variant.iosBundleIdentifier;
 
 const MICROPHONE_PERMISSION = "Allow T3 Code to use your microphone for voice input.";
-const CAMERA_PERMISSION = "Allow T3 Code to access your camera so you can scan pairing QR codes.";
+const CAMERA_PERMISSION =
+  "Allow T3 Code to use your camera to scan pairing QR codes and take photos to attach.";
 
 const dmSansFonts = {
   regular: "@expo-google-fonts/dm-sans/400Regular/DMSans_400Regular.ttf",

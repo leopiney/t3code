@@ -258,6 +258,7 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   pencil: IconPencil,
   "phone.fill": IconPhone,
   "phone.down.fill": IconPhoneOff,
+  "pencil.circle": IconPencil,
   "person.crop.circle": IconUserCircle,
   "person.2": IconUsers,
   "person.fill.checkmark": IconUserCheck,

@@ -138,6 +138,23 @@ it("still types other letters into the composer while the launcher is open", asy
   expect(received).toEqual([]);
 });
 
+it("reads no context for a key bound only to commands it does not run", async () => {
+  const contextReads: string[] = [];
+  // Like the environment's real config, which is never empty and may bind project scripts.
+  const scriptKeybindings = compileResolvedKeybindingsConfig([
+    { key: "ctrl+u", command: "usage.cost" },
+    { key: "ctrl+r", command: "script.dev.run" },
+  ]);
+  await using _screen = await render(
+    <Chat composerKeys={[]} contextReads={contextReads} scriptKeybindings={scriptKeybindings} />,
+    options,
+  );
+
+  await userEvent.keyboard("{Control>}u{/Control}");
+
+  expect(contextReads).toEqual([]);
+});
+
 const sideChatKeybindings: ResolvedKeybindingsConfig = [
   ctrl("m", "modelPicker.toggle", true),
   ctrl("x", "thread.stop", true),

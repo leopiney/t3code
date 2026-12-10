@@ -13944,6 +13944,16 @@
     },
     " % använt vid det här laget"
   ],
+  "7a101aceb8045610": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " körs"],
+        "other": [["count"], " körs"]
+      }
+    ]
+  ],
   "c0926fe2ff43ee8d": "Voice agent",
   "942bd65a33e2e3db": "animal",
   "682b8812db52a68b": "frog",

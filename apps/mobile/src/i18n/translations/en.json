@@ -13879,6 +13879,16 @@
     },
     "% used by now"
   ],
+  "7a101aceb8045610": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running"],
+        "other": [["count"], " running"]
+      }
+    ]
+  ],
   "c0926fe2ff43ee8d": "Voice agent",
   "942bd65a33e2e3db": "animal",
   "682b8812db52a68b": "frog",

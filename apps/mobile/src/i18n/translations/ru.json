@@ -14964,6 +14964,18 @@
     },
     "%"
   ],
+  "7a101aceb8045610": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " работают"],
+        "many": [["count"], " работают"],
+        "one": [["count"], " работает"],
+        "other": [["count"], " работают"]
+      }
+    ]
+  ],
   "c0926fe2ff43ee8d": "Voice agent",
   "942bd65a33e2e3db": "animal",
   "682b8812db52a68b": "frog",

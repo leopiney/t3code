@@ -4258,54 +4258,10 @@
       }
     ]
   ],
-  "6b76175b7c5c7080": [
-    [
-      "others",
-      "plural",
-      {
-        "one": [["tooltip"], " i jeszcze ", ["others"], " powiązany; ogólnie otwarty"],
-        "few": [["tooltip"], " i jeszcze ", ["others"], " powiązane; ogólnie otwarty"],
-        "many": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie otwarty"],
-        "other": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie otwarty"]
-      }
-    ]
-  ],
-  "0e697d50e6e5b9ae": [
-    [
-      "others",
-      "plural",
-      {
-        "one": [["tooltip"], " i jeszcze ", ["others"], " powiązany; ogólnie roboczy"],
-        "few": [["tooltip"], " i jeszcze ", ["others"], " powiązane; ogólnie roboczy"],
-        "many": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie roboczy"],
-        "other": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie roboczy"]
-      }
-    ]
-  ],
-  "4cbc54dbe086dd0b": [
-    [
-      "others",
-      "plural",
-      {
-        "one": [["tooltip"], " i jeszcze ", ["others"], " powiązany; ogólnie zamknięty"],
-        "few": [["tooltip"], " i jeszcze ", ["others"], " powiązane; ogólnie zamknięty"],
-        "many": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie zamknięty"],
-        "other": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie zamknięty"]
-      }
-    ]
-  ],
-  "72d4dd9bec240b93": [
-    [
-      "others",
-      "plural",
-      {
-        "one": [["tooltip"], " i jeszcze ", ["others"], " powiązany; ogólnie scalony"],
-        "few": [["tooltip"], " i jeszcze ", ["others"], " powiązane; ogólnie scalony"],
-        "many": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie scalony"],
-        "other": [["tooltip"], " i jeszcze ", ["others"], " powiązanych; ogólnie scalony"]
-      }
-    ]
-  ],
+  "6b76175b7c5c7080": [["others", "plural", { "one": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie otwarty"], "other": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie otwarty"] }]],
+  "0e697d50e6e5b9ae": [["others", "plural", { "one": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie roboczy"], "other": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie roboczy"] }]],
+  "4cbc54dbe086dd0b": [["others", "plural", { "one": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie zamknięty"], "other": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie zamknięty"] }]],
+  "72d4dd9bec240b93": [["others", "plural", { "one": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie scalony"], "other": [["tooltip"], " i ", ["others"], " więcej powiązanych; ogólnie scalony"] }]],
   "7c626c1b827282e6": [["term", "select", { "cr": "zgłoszenie zmian", "mr": "MR", "other": "PR" }], " otwarty"],
   "67f48ea219837606": [["term", "select", { "cr": "zgłoszenie zmian", "mr": "MR", "other": "PR" }], " #", ["number"], " - Otwarty"],
   "439345325a9ae520": [["term", "select", { "cr": "zgłoszenie zmian", "mr": "MR", "other": "PR" }], " roboczy"],
@@ -5434,6 +5390,7 @@
   "3b6694c08c9f2258": ["Otwiera się przez SSH. Wymaga Twojego klucza na ", ["environment"]],
   "b0f02ddec2025ee5": "Otwiera się przez SSH. Wymaga Twojego klucza na tym komputerze",
   "8460977d313fdaef": "Otwórz plik w preferowanym edytorze",
+  "2ac0f34d2c79c274": "Opened in the system browser",
   "c301d61dac5c8752": ["Otwarto w ", ["editor"]],
   "08a0961d90770ea1": "Wybierz edytor",
   "a034c6eed75c3256": "Nie znaleziono zainstalowanych edytorów",
@@ -6394,6 +6351,7 @@
   "4a837115df4980bb": "Wybudzanie...",
   "623ede11df14bf5a": ["Dokończone ", ["time"]],
   "8a93e58d6891b837": "Dokończone",
+  "97fc281b9437f272": [["status"], ": ", ["note"]],
   "6f1c7414253a4eeb": "Cofanie dokończenia...",
   "728c07da35340d07": "Cofnij dokończenie",
   "a94e98bb5f6ae323": "Wybudzono z uśpienia",
@@ -7162,8 +7120,8 @@
   "5ff008032f77bf33": "Dołącz",
   "bbdf85f06b8cc315": "Właściciel widzi Twoje imię i zatwierdza każdą wiadomość, zanim dotrze ona do agenta.",
   "dc1543f009a27f50": "Właściciel zatwierdza każdą wiadomość",
-  "adbd941b0bcc0657": [["hours", "plural", { "few": "Pozostały", "many": "Pozostało", "one": "Pozostała", "other": "Pozostało" }], " ", ["hours"], " h"],
-  "ef237bd6b17dbad7": [["minutes", "plural", { "few": "Pozostały", "many": "Pozostało", "one": "Pozostała", "other": "Pozostało" }], " ", ["minutes"], " min"],
+  "adbd941b0bcc0657": ["Pozostało ", ["hours"], " h"],
+  "ef237bd6b17dbad7": ["Pozostało ", ["minutes"], " min"],
   "9c9580fffa6eb6c2": ["Możesz załączyć do wiadomości maksymalnie ", ["count"], " plików."],
   "c82c2e3732669c2f": "Załączone pliki mogą łącznie mieć do 10 MB na wiadomość.",
   "b8fa79bd3694a4d5": "Tego pliku nie można załączyć. Obrazy muszą być w formacie PNG, JPEG, GIF lub WebP.",
@@ -8157,10 +8115,10 @@
       "count",
       "plural",
       {
-        "few": ["Scal stack przez #", ["number"], " do ", ["base"], " (", ["count"], " ", ["term", "select", { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }], ")"],
-        "many": ["Scal stack przez #", ["number"], " do ", ["base"], " (", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], ")"],
+        "few": ["Scal stack przez #", ["number"], " do ", ["base"], " (", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], ")"],
+        "many": ["Scal stack przez #", ["number"], " do ", ["base"], " (", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], ")"],
         "one": ["Scal stack przez #", ["number"], " do ", ["base"], " (", ["count"], " ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], ")"],
-        "other": ["Scal stack przez #", ["number"], " do ", ["base"], " (", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], ")"]
+        "other": ["Scal stack przez #", ["number"], " do ", ["base"], " (", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], ")"]
       }
     ]
   ],
@@ -8169,10 +8127,10 @@
       "count",
       "plural",
       {
-        "few": ["Scalić ", ["count"], " ", ["term", "select", { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }], "?"],
-        "many": ["Scalić ", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], "?"],
+        "few": ["Scalić ", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], "?"],
+        "many": ["Scalić ", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], "?"],
         "one": ["Scalić ", ["count"], " ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], "?"],
-        "other": ["Scalić ", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], "?"]
+        "other": ["Scalić ", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], "?"]
       }
     ]
   ],
@@ -8180,12 +8138,7 @@
     [
       "count",
       "plural",
-      {
-        "one": ["Automatycznie scalić ", ["count"], " ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], "?"],
-        "few": ["Automatycznie scalić ", ["count"], " ", ["term", "select", { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }], "?"],
-        "many": ["Automatycznie scalić ", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], "?"],
-        "other": ["Automatycznie scalić ", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], "?"]
-      }
+      { "one": ["Automatycznie scalić ", ["count"], " ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], "?"], "other": ["Automatycznie scalić ", ["count"], " ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], "?"] }
     ]
   ],
   "cf7a548595267ea0": [
@@ -8193,10 +8146,10 @@
       "count",
       "plural",
       {
-        "few": ["Wykonać rebase ", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], "?"],
-        "many": ["Wykonać rebase ", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], "?"],
+        "few": ["Wykonać rebase ", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], "?"],
+        "many": ["Wykonać rebase ", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], "?"],
         "one": ["Wykonać rebase ", ["count"], " ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], "?"],
-        "other": ["Wykonać rebase ", ["count"], " ", ["term", "select", { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }], "?"]
+        "other": ["Wykonać rebase ", ["count"], " ", ["term", "select", { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }], "?"]
       }
     ]
   ],
@@ -8223,7 +8176,13 @@
   "ee7d53813ea9aa39": "Otwórz komentarz na hoście",
   "bc8ccbc339c3b31e": [["count", "plural", { "few": [["count"], " odpowiedzi"], "many": [["count"], " odpowiedzi"], "one": [["count"], " odpowiedź"], "other": [["count"], " odpowiedzi"] }]],
   "801cd3f59a6edbbd": "Napraw",
-  "0887eae742bd79c9": ["Pokaż ", ["shown"], " ", ["shown", "plural", { "few": "starsze rozmowy", "many": "starszych rozmów", "one": "starszą rozmowę", "other": "starszych rozmów" }], " (", ["count"], " ", ["count", "plural", { "few": "ukryte", "many": "ukrytych", "one": "ukryta", "other": "ukrytych" }], ")"],
+  "0887eae742bd79c9": [
+    [
+      "count",
+      "plural",
+      { "few": ["Pokaż ", ["shown"], " starsze rozmowy (", ["count"], " ukryte)"], "many": ["Pokaż ", ["shown"], " starszych rozmów (", ["count"], " ukrytych)"], "one": ["Pokaż ", ["shown"], " starszą rozmowę (", ["count"], " ukryta)"], "other": ["Pokaż ", ["shown"], " starszych rozmów (", ["count"], " ukrytych)"] }
+    ]
+  ],
   "b834492b2dc4da77": "Odrzucono przegląd",
   "71bd2e95345758b0": "Recenzenci",
   "cc01216ec16e1229": ["Opis ", ["term", "select", { "cr": "Change request", "mr": "Merge request", "other": "Pull request" }]],
@@ -8362,11 +8321,11 @@
   "89db2c7440f09a28": "Napraw uwagi w tym wątku",
   "de362c885cc0eb94": "Napraw uwagi w wątku",
   "1e4cf3ff5b623253": [["pending"], " z ", ["total"], " uruchomionych"],
-  "d9d94f6262580527": [["actionRequired"], " z ", ["total"], " ", ["actionRequired", "plural", { "few": "oczekują", "other": "oczekuje" }], " na działania"],
+  "d9d94f6262580527": [["actionRequired"], " z ", ["total"], " oczekuje na działania"],
   "e9b143ff56fcc911": [["failed"], " nieudanych"],
   "65188586054eb059": [["failed"], " z ", ["total"], " nieudanych"],
   "6ec90227c1607200": "Wszystkie sprawdzenia zakończyły się powodzeniem",
-  "60da053abc3c4c8d": [["passed"], " z ", ["total"], " ", ["passed", "plural", { "few": "zakończone", "one": "zakończone", "other": "zakończonych" }], " powodzeniem"],
+  "60da053abc3c4c8d": [["passed"], " z ", ["total"], " zakończonych powodzeniem"],
   "e8e00a75a64613fd": ["otworzył ten ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }]],
   "3979ff2f2d666a00": "Sprawdź, czy gałąź nadal istnieje i nie jest objęta checkoutem w innym miejscu, a następnie spróbuj ponownie.",
   "458fa3d4db5c5285": ["Osiągnięto limit zapytań ", ["providerName"]],
@@ -8419,7 +8378,7 @@
   "359dba03e38fe003": "Zażądał zmian we wcześniejszych zmianach",
   "bc9204b56ac17f2f": "Odrzucił przegląd wcześniejszych zmian",
   "b7699bf8ae4569c3": [["count", "plural", { "few": [["count"], " nieudane"], "many": [["count"], " nieudanych"], "one": [["count"], " nieudane"], "other": [["count"], " nieudanych"] }]],
-  "46c60b6d49263467": [["count", "plural", { "few": [["count"], " oczekują na działanie"], "many": [["count"], " oczekuje na działanie"], "one": [["count"], " oczekuje na działanie"], "other": [["count"], " oczekuje na działanie"] }]],
+  "46c60b6d49263467": [["count", "plural", { "one": [["count"], " oczekuje na działanie"], "other": [["count"], " oczekuje na działanie"] }]],
   "7a101aceb8045610": [["count", "plural", { "few": [["count"], " działające"], "many": [["count"], " działających"], "one": [["count"], " działający"], "other": [["count"], " działających"] }]],
   "343cc712edff0d9a": [
     ["workflows", "plural", { "few": [["workflows"], " przepływy pracy"], "many": [["workflows"], " przepływów pracy"], "one": [["workflows"], " przepływ pracy"], "other": [["workflows"], " przepływów pracy"] }],
@@ -9626,6 +9585,8 @@
   "b9dfc7a0e0eda610": "Ponownie otwórz zamkniętą kartę",
   "e18fd44f484b3828": "Podgląd: Przejdź do adresu URL",
   "12d674360d35e41c": "Podgląd: Znajdź na stronie",
+  "ccd05f13bdc1ca15": "T3Bud: Call or Hang Up",
+  "51a5417d2d9f6cac": "T3Bud: Show or Hide",
   "1ff0e38c0910f5b9": ["Wątek: Przejdź do: ", ["n"]],
   "e4578896f73e2944": ["Selektor modeli: Przejdź do: ", ["n"]],
   "c173c8bbc749f2b9": ["Uruchom skrypt: ", ["name"]],
@@ -10109,7 +10070,7 @@
   "90c8a3431ca24c6e": "Ten model niestandardowy jest już zapisany.",
   "c7e606cf784c839f": "Filtruj modele",
   "d418eea30fe3a72c": [["count", "plural", { "few": [["count"], " ulubione"], "many": [["count"], " ulubionych"], "one": [["count"], " ulubiony"], "other": [["count"], " ulubionych"] }]],
-  "f79f885410fbd46f": [["count", "plural", { "few": [["count"], " ukryte"], "many": [["count"], " ukrytych"], "one": [["count"], " ukryty"], "other": [["count"], " ukrytych"] }]],
+  "f79f885410fbd46f": [["count", "plural", { "few": [["count"], " ukryte"], "many": [["count"], " ukrytych"], "other": [["count"], " ukrytych"] }]],
   "3771eea5f0948aef": "Wszystkie",
   "b6fe0eff47b6e3ff": "Ukryte w selektorze",
   "97b6b88a5ee56086": "Dodaj",
@@ -11669,7 +11630,7 @@
   "86fd18fbe466175a": ["Usunąć „", ["label"], "”?"],
   "46f452f48c809231": "Wybierz warianty do usunięcia. Możesz je przywrócić, importując rozszerzenie ponownie.",
   "fb599b0210c389e2": "Możesz go przywrócić w każdej chwili, importując jego plik JSON.",
-  "1f359038826418ff": [["count", "plural", { "=1": "Usuń zaznaczony", "other": "Usuń zaznaczone" }], " (", ["count"], ")"],
+  "1f359038826418ff": ["Usuń zaznaczone (", ["count"], ")"],
   "e5d2c41a59c3848f": "Usuń zaznaczone",
   "ca8b75a7d7d7ce7e": "Duplikuj motyw",
   "f2043e87a10cb831": "Edytuj motyw",
@@ -11967,7 +11928,7 @@
   "57566b470456f551": ["Opcja ", ["position"], ": wybór \"", ["choiceId"], "\" jest używany dwukrotnie."],
   "5f56e603cfa1d39e": "Wiele hostów pasuje do tego celu SSH. Wybierz środowisko, aby edytować jego hosty.",
   "95718a00df63ac3d": "Symulatory Expo",
-  "7d2a93d7aab29b08": ["Do ", ["sessions", "plural", { "few": [["sessions"], " sesji"], "many": [["sessions"], " sesji"], "one": [["sessions"], " sesji"], "other": [["sessions"], " sesji"] }], " naraz, każda zatrzymana po ", ["maxMinutes"], " min lub ", ["idleMinutes"], " min bezczynności"],
+  "7d2a93d7aab29b08": ["Do ", ["sessions", "plural", { "few": [["sessions"], " sesje"], "many": [["sessions"], " sesji"], "one": [["sessions"], " sesja"], "other": [["sessions"], " sesji"] }], " naraz, każda zatrzymana po ", ["maxMinutes"], " min lub ", ["idleMinutes"], " min bezczynności"],
   "d0e96f3fe761fab8": "Niestandardowy punkt końcowy API",
   "8666717172688da8": "Sprawdzanie statusu dostawcy",
   "e855a298a345f695": "Oczekiwanie, aż serwer zgłosi szczegóły instalacji i uwierzytelnienia.",
@@ -12051,6 +12012,7 @@
   "bc8eac5a8919c85d": "Konserwacja",
   "65be55ab7a5695a0": "Laboratorium",
   "b9048fe222bb7936": "O aplikacji",
+  "c0926fe2ff43ee8d": "Voice agent",
   "c9fdb65e43b1029c": "Głos",
   "b9bb3d505fb6423f": "Kontrola wersji i zgłoszenia",
   "b5833e5aa46f8faa": "Udostępnianie i dostęp",
@@ -12213,6 +12175,15 @@
   "6836bff6bce71512": "podgląd przeglądarki kliknięcia przyciski przeciąganie nakładka przechwytywanie",
   "ea2aa53884b638f2": "linki domyślna przeglądarka przeglądarka wbudowana zewnętrzna otwórz",
   "40d1fbb1d4441fae": "pasek adresu duckduckgo google bing brave kagi ecosia własny url",
+  "c753a6eb1a7adce1": "elevenlabs voice agent t3bud api key secret token call conversational",
+  "9722b07bfa79dffa": "elevenlabs t3bud voice agent sync create check key",
+  "6d1d417127d195e4": "t3bud voice agent call talk corner elevenlabs microphone",
+  "20162e185a3df1a6": "Animal",
+  "cfef65e8dc4e1a2c": "t3bud animal mascot wolf frog capybara axolotl avatar",
+  "7c4bc288cfb8e392": "Size",
+  "bdf14a920cd46aec": "t3bud size width circle diameter bigger smaller scale avatar",
+  "885ba50fd92096f1": "t3bud background color colour circle disc fill",
+  "8182dfbc457d9da8": "t3bud voice agent announcements finished approval question failed usage limit quiet",
   "527d82ce175782b7": "agent otwiera przeglądarkę urządzenie symulator wyskocz w widok ukryj",
   "c20dc0afc7217fec": "automatyczny pull domyślna gałąź bieżący checkout fast forward upstream",
   "28245cf117e2dba3": "Domyślna metoda scalania",
@@ -12747,6 +12718,24 @@
   "31d67745f32ff01e": "7 dni",
   "034099202926ab1d": "30 dni",
   "c641e18bae73f231": "90 dni",
+  "4234e365e288d97e": [" · via ", ["name"]],
+  "de2f09d3bbde2907": "Hide T3Bud's card",
+  "5f1f8cbdbb394f27": "Add an ElevenLabs API key in Settings › Voice to call.",
+  "0b317a69f1cab313": "This device lacks access to start calls on the environments that keep an ElevenLabs key.",
+  "4813235004b4f730": ["You: ", ["line"]],
+  "f14144a5d5029fce": "Call to hear what your threads need and tell them what to do next.",
+  "cc542f625db37f50": "End call",
+  "077f9ec884e17e9e": "Unmute microphone",
+  "7777229329a92acb": "Mute microphone",
+  "bae5ab3dc42d31d9": "Pet T3Bud",
+  "e533b0db35615e04": "Show T3Bud's card",
+  "20fa83a4dc9d3c1a": "T3Bud. Drag to move.",
+  "9b4d6a9498728ce2": "Not on a call",
+  "0c60ab1c2c9dbca1": "Calling…",
+  "60e6155e34a49049": "The call stopped",
+  "6b55a64fc40e711b": "Talking",
+  "ef84de1d6d09d9da": "Muted",
+  "52dd21ce9741c3fd": "Hearing you",
   "ce090394867122c2": "Wyjść bez zapisywania? Twoje zmiany w tym pliku zostaną utracone.",
   "b2b0196ed100a298": "Niezapisane zmiany",
   "e2c568e32501dd8e": "Zapisane i uruchomione",
@@ -13571,6 +13560,10 @@
   "2440f2872d96a896": "Ten generator tekstu już nie istnieje.",
   "9ec134e05179b9f0": "Nie udało się załadować rozmowy",
   "f870e34a14ad3a3c": "Otwórz Wrapped 2026",
+  "bbea81a3bef76cf6": "End T3Bud call",
+  "b11d82b47291d914": "Call T3Bud",
+  "d2065237b7e238d4": "Hide T3Bud",
+  "2f5fd044a2e7719f": "Show T3Bud",
   "ee259f524d89c2a9": [["count", "plural", { "few": [["count"], " aktualizacje w ", ["environment"], "."], "many": [["count"], " aktualizacji w ", ["environment"], "."], "one": [["count"], " aktualizacja w ", ["environment"], "."], "other": [["count"], " aktualizacji w ", ["environment"], "."] }]],
   "a2dc6f9019170ad9": [
     [
@@ -13840,6 +13833,41 @@
   "65164a711b5687f0": "Inne miejsca, z których odczytywane są limity subskrypcji. Zobaczysz je w sekcji Użycie → Limity.",
   "0eedad2dfa1dc01a": "Nie ma jeszcze źródeł użycia",
   "0977ca3ea5cec45d": ["Jego limity nie będą już widoczne w sekcji Użycie. Jeśli na ", { "i": 1, "v": "v" }, " zapisano klucz, zostanie on usunięty."],
+  "fa2c802a08d04d3b": "Wolf",
+  "cd49cfc83ee4cf8e": "Frog",
+  "56f8c892d8ff6446": "Capybara",
+  "ade6b39613174501": "Axolotl",
+  "22172de91f8bcefb": "Finished work and what needs you",
+  "1194861002619c01": "Only what needs you",
+  "e54e96fe09f3a402": "Nothing",
+  "0eb7cabd9c3d58bc": ["Reconnect ", ["name"], " to change its ElevenLabs API key."],
+  "8e8a1629b9b723eb": "Connect an environment to keep the ElevenLabs API key on it.",
+  "31a0acdbe7af1c81": ["Update ", ["name"], " to keep an ElevenLabs API key on it."],
+  "19714c4429bd512b": "T3Bud",
+  "db1dd2b523ad546e": "A voice buddy in the corner of every screen on this device. Call it to hear what your threads need and tell them what to do.",
+  "aa5864d48bf52ebd": "The animal T3Bud appears as on this device. It plays the same one on calls.",
+  "24c15eaf32113794": "How wide T3Bud's circle is on this device. The animal grows and shrinks with it.",
+  "837e9726287d4ca6": "Reset T3Bud size to default",
+  "99d5b8438d3067f2": "T3Bud size",
+  "cfbb64f3e55f9ad8": "The color of T3Bud's circle on this device.",
+  "4efe2aa1f7156bec": "Reset T3Bud background to default",
+  "b4694e171a1d48df": "What T3Bud says on a call without a question from you. Approvals, questions, failures and usage limits need you. Everything else still reaches it quietly, so you can ask.",
+  "f30a2f68a744d7c3": "Speak updates aloud",
+  "aded7d5b5f23e47a": "T3Bud's animal",
+  "09bd2277a1b71017": "T3Bud's background color",
+  "597557714dc21d4f": [["name"]],
+  "362a035e7941f3a0": "T3Bud background",
+  "690c4abb1d54dd99": [["name"], " is ready to call."],
+  "6c605e4c3e3db9f9": "Setting up the voice agent failed.",
+  "4348284a4590ab8d": "Set.",
+  "ca98ec4107feda99": "Not set.",
+  "5f872adf192cd11d": "ElevenLabs API key",
+  "44b35526644a4fe0": "Replace",
+  "3305e8a17f8445a3": "The first call creates T3Bud in your ElevenLabs account and keeps it up to date. Set it up now to check the key.",
+  "06093982f3e55398": "Setting up…",
+  "fb3d106f88fa4939": "Set up voice agent",
+  "381a96b425c30f00": ["Kept on ", { "i": 1, "v": "v" }, ". Calls go through a connected environment that has a key and lets this device call, the primary one first. Give the key access to ElevenLabs Agents.", " "],
+  "4fc8be80e2d6f99c": "Create a key",
   "29a6a6d521123af2": "Hub CLIProxyAPI",
   "a7176246592abe76": "Tylko podgląd",
   "12be08143e973c23": "Wyłączone",
@@ -14038,9 +14066,9 @@
   "bfd1e67fefb16ecf": "Może odczytywać i zmieniać pliki",
   "708b84cb718f782b": "Może wpuszczać inne urządzenia",
   "fa905b6d79cee6b4": "zostało <1 min",
-  "0e3706ce246e062c": [["count", "plural", { "few": "zostały", "many": "zostało", "one": "została", "other": "zostało" }], " ", ["count"], " min"],
-  "0e6324cdcc5494c6": [["count", "plural", { "few": "zostały", "many": "zostało", "one": "została", "other": "zostało" }], " ", ["count"], " godz."],
-  "51d1e328cda18a2f": [["count", "plural", { "few": "zostały", "many": "zostało", "one": "został", "other": "zostało" }], " ", ["count"], " dn."],
+  "0e3706ce246e062c": ["zostało ", ["count"], " min"],
+  "0e6324cdcc5494c6": ["zostało ", ["count"], " godz."],
+  "51d1e328cda18a2f": ["zostało ", ["count"], " dn."],
   "fad1f29684c130f6": ["Może nadal mieć dostęp do: ", ["environments"], "."],
   "b5d72a1a7d9e697e": "To może być urządzenie, którego używasz.",
   "ab7d5903575b6096": "Nie możesz unieważnić urządzenia, którego używasz.",

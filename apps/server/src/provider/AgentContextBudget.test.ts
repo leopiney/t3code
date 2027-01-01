@@ -2,6 +2,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { VOICE_MCP_TOOLS } from "@t3tools/contracts/voice";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as SecretResolverCore from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
@@ -96,6 +97,7 @@ import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as VcsProjectConfig from "../vcs/VcsProjectConfig.ts";
 import * as VcsStatusBroadcaster from "../vcs/VcsStatusBroadcaster.ts";
+import { voiceClientToolFromMcp } from "../voice/VoiceMcpTools.ts";
 import * as WorkflowForge from "../workflows/WorkflowForge.ts";
 import * as LayoutCommandApprovals from "../workspace/LayoutCommandApprovals.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
@@ -341,6 +343,35 @@ const codexAdditionalContext = () =>
     .map((entry) => entry.value)
     .join("");
 
+const ELEVENLABS_PARAMETER_KEYS = new Set([
+  "type",
+  "description",
+  "enum",
+  "items",
+  "properties",
+  "required",
+]);
+
+/** Paths in a voice tool's parameters that ElevenLabs client tools would reject. */
+const unsupportedParameters = (path: string, schema: Record<string, unknown>): Array<string> => {
+  const problems = Object.keys(schema)
+    .filter((key) => !ELEVENLABS_PARAMETER_KEYS.has(key))
+    .map((key) => `${path}.${key}`);
+  if (typeof schema.description !== "string" || schema.description === "") {
+    problems.push(`${path} has no description`);
+  }
+  const children = [
+    ...Object.entries((schema.properties ?? {}) as Record<string, Record<string, unknown>>),
+    ...(schema.items === undefined
+      ? []
+      : [["[]", schema.items as Record<string, unknown>] as const]),
+  ];
+  return [
+    ...problems,
+    ...children.flatMap(([name, child]) => unsupportedParameters(`${path}.${name}`, child)),
+  ];
+};
+
 it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
   // Claude Code loads these tools up front instead of behind ToolSearch, outside this budget.
   it.effect(
@@ -392,6 +423,39 @@ it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
         measured,
         "Set agentContextBudget.json to the measured values. Before you cut text to fit, run the evals that cover it (evals/README.md).",
       ).toEqual(budget);
+    }),
+  );
+
+  // ElevenLabs refuses the whole agent sync over one unsupported schema keyword.
+  it.effect("the voice agent gets every VOICE_MCP_TOOLS tool in the ElevenLabs schema subset", () =>
+    Effect.gen(function* () {
+      const mcp = yield* McpServer.McpServer;
+      const tools = mcp.tools
+        .map(({ tool }) => tool)
+        .filter((tool) => tool.name in VOICE_MCP_TOOLS)
+        .map(voiceClientToolFromMcp);
+      expect(tools.map((tool) => tool.name).toSorted()).toEqual(
+        Object.keys(VOICE_MCP_TOOLS).toSorted(),
+      );
+      for (const tool of tools) {
+        const { properties, required } = tool.parameters;
+        expect(
+          Object.entries(properties).flatMap(([name, schema]) =>
+            unsupportedParameters(`${tool.name}.${name}`, schema),
+          ),
+        ).toEqual([]);
+        expect(required.every((name) => name in properties)).toBe(true);
+        expect(Object.keys(properties)).not.toContain("environmentId");
+        if (VOICE_MCP_TOOLS[tool.name as keyof typeof VOICE_MCP_TOOLS].thread) {
+          expect(Object.keys(properties)).toContain("threadId");
+          expect(required).not.toContain("threadId");
+        }
+      }
+      const launch = tools.find((tool) => tool.name === "t3_thread_launch");
+      expect(launch?.parameters.properties.workspaceStrategy).toMatchObject({
+        type: "object",
+        properties: { type: { enum: ["root", "existing_worktree", "worktree"] } },
+      });
     }),
   );
 });

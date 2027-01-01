@@ -86,6 +86,9 @@ import {
   RotateCcwIcon,
   SettingsIcon,
   MonitorIcon,
+  PhoneIcon,
+  PhoneOffIcon,
+  PawPrintIcon,
   PinIcon,
   PinOffIcon,
   PlugIcon,
@@ -132,6 +135,13 @@ import {
 } from "../lib/workspaceFocus";
 import { composerPromptLink, copyPromptLink } from "./promptLinks/copyPromptLink";
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
+import {
+  selectT3BudEnabled,
+  toggleT3BudCall,
+  toggleT3BudShown,
+  useT3BudCallActive,
+  useT3BudCallReady,
+} from "./voice/t3BudCall";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { readLocalApi } from "../localApi";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
@@ -505,6 +515,9 @@ function OpenCommandPaletteDialog(props: {
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const t3BudEnabled = useClientSettings(selectT3BudEnabled);
+  const t3BudCallActive = useT3BudCallActive();
+  const t3BudCallReady = useT3BudCallReady(t3BudEnabled);
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
     reportFailure: false,
   });
@@ -2077,6 +2090,36 @@ function OpenCommandPaletteDialog(props: {
     icon: <GiftIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/wrapped" });
+    },
+  });
+
+  if (t3BudEnabled && (t3BudCallActive || t3BudCallReady)) {
+    actionItems.push({
+      kind: "action",
+      value: "action:t3bud-call",
+      searchTerms: ["t3bud", "voice", "call", "talk", "hang up", "agent", "elevenlabs"],
+      title: t3BudCallActive ? gt`End T3Bud call` : gt`Call T3Bud`,
+      icon: t3BudCallActive ? (
+        <PhoneOffIcon className={ITEM_ICON_CLASS} />
+      ) : (
+        <PhoneIcon className={ITEM_ICON_CLASS} />
+      ),
+      shortcutCommand: "voice.toggleCall",
+      run: async () => {
+        toggleT3BudCall();
+      },
+    });
+  }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:t3bud-toggle",
+    searchTerms: ["t3bud", "voice", "buddy", "show", "hide", "toggle", "animal"],
+    title: t3BudEnabled ? gt`Hide T3Bud` : gt`Show T3Bud`,
+    icon: <PawPrintIcon className={ITEM_ICON_CLASS} />,
+    shortcutCommand: "voice.toggleBuddy",
+    run: async () => {
+      toggleT3BudShown();
     },
   });
 

@@ -273,7 +273,12 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
           configState.keybindings
             .filter((entry) => entry.shortcut.key === "b" && entry.shortcut.shiftKey)
             .map((entry) => entry.command),
-          ["threadPanel.toggle", "script.custom-panel.run", "script.custom-composer.run"],
+          [
+            "threadPanel.toggle",
+            "voice.toggleBuddy",
+            "script.custom-panel.run",
+            "script.custom-composer.run",
+          ],
         );
       }).pipe(Effect.provide(layerKeybindings())),
   );
@@ -295,7 +300,7 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       yield* keybindings.syncDefaultKeybindingsOnStartup;
       const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
       assert.deepEqual(
-        persisted.filter((rule) => rule.key.endsWith("+tab")),
+        persisted.filter((rule) => rule.key.endsWith("+tab") && rule.command.startsWith("thread.")),
         [
           { key: "ctrl+tab", command: "thread.next", when: "isDesktop" },
           { key: "ctrl+shift+tab", command: "thread.previous", when: "isDesktop" },

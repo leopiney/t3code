@@ -27,6 +27,7 @@ import {
   HostPressureDismissal,
   type HostPressureDismissals,
 } from "@t3tools/client-runtime/host-pressure-dismissals";
+import { T3BudAnimal, T3BudBackground, VoiceAgentSpeakMode } from "@t3tools/contracts/voice";
 import type { AndroidNavigationStyle } from "../lib/androidNavigationStyle";
 import type { MobileFontId, MobileMonoFontId } from "../lib/fontFamilies";
 import type { ComposerEnterBehavior } from "../lib/composerEnterBehavior";
@@ -137,6 +138,9 @@ const ThreadProject = Schema.Struct({
   projectId: Schema.NonEmptyString,
 });
 const isThreadProject = Schema.is(ThreadProject);
+const isVoiceAgentSpeakMode = Schema.is(VoiceAgentSpeakMode);
+const isT3BudAnimal = Schema.is(T3BudAnimal);
+const isT3BudBackground = Schema.is(T3BudBackground);
 
 export interface Preferences {
   readonly readAloud?: ReadAloudSettings;
@@ -235,6 +239,10 @@ export interface Preferences {
   readonly workspaceSelections?: WorkspaceSelections;
   readonly pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
   readonly issueSavedViews?: ReadonlyArray<IssueSavedView>;
+  readonly t3BudEnabled?: boolean;
+  readonly t3BudSpeaks?: VoiceAgentSpeakMode;
+  readonly t3BudAnimal?: T3BudAnimal;
+  readonly t3BudBackground?: T3BudBackground;
 }
 
 export class MobilePreferencesLoadError extends Schema.TaggedError<MobilePreferencesLoadError>()(
@@ -363,6 +371,10 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     workspaceSelections?: WorkspaceSelections;
     pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
     issueSavedViews?: ReadonlyArray<IssueSavedView>;
+    t3BudEnabled?: boolean;
+    t3BudSpeaks?: VoiceAgentSpeakMode;
+    t3BudAnimal?: T3BudAnimal;
+    t3BudBackground?: T3BudBackground;
   } = {};
 
   if (isReadAloudSettings(parsed.readAloud)) preferences.readAloud = parsed.readAloud;
@@ -624,6 +636,18 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (Array.isArray(parsed.issueSavedViews)) {
     preferences.issueSavedViews = parsed.issueSavedViews.filter(isIssueSavedView);
+  }
+  if (typeof parsed.t3BudEnabled === "boolean") {
+    preferences.t3BudEnabled = parsed.t3BudEnabled;
+  }
+  if (isVoiceAgentSpeakMode(parsed.t3BudSpeaks)) {
+    preferences.t3BudSpeaks = parsed.t3BudSpeaks;
+  }
+  if (isT3BudAnimal(parsed.t3BudAnimal)) {
+    preferences.t3BudAnimal = parsed.t3BudAnimal;
+  }
+  if (isT3BudBackground(parsed.t3BudBackground)) {
+    preferences.t3BudBackground = parsed.t3BudBackground;
   }
   return preferences;
 }

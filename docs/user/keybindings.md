@@ -14,6 +14,10 @@ On web and desktop, `F6` and `Shift+F6` cycle workspace or Settings areas. Add `
 
 In the command palette on web and desktop, `mod+c` copies the highlighted thread link and closes the palette. If you select any search text, `mod+c` copies just that text and leaves the palette open.
 
+`Shift+Tab` in the composer cycles effort forward one level without opening the picker, wrapping from the highest level to the lowest. Bind **Composer: Decrease Effort** to step the other way (unbound by default). In a code block, `Shift+Tab` still changes indentation.
+
+In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right` to return to search or move into effort levels, and `Up`/`Down`/`Enter` to select.
+
 Set **Settings → Chat → Send shortcut** for Enter. Shift+Enter inserts a newline. See [queueing and steering](./composer.md#send-while-the-agent-is-working).
 
 ## Hardware keyboards on iPad and Android

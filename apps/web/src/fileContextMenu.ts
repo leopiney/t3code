@@ -22,6 +22,7 @@ import { serverEnvironment } from "./state/server";
 import { useEnvironmentScope } from "./state/session";
 import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
+import { isHtmlDocumentPath } from "@t3tools/shared/filePreview";
 import { toastManager } from "./components/ui/toast";
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages } from "gt-react";
@@ -65,19 +66,26 @@ export interface FileContextMenuCapabilities {
   readonly editorIds: ReadonlyArray<EditorId>;
 }
 
+function fileContextMenuOpensInBrowser(filePath: string, localExec: boolean): boolean {
+  return localExec && isHtmlDocumentPath(filePath);
+}
+
 function buildFileContextMenuItems(input: {
   readonly hasAbsolutePath: boolean;
   readonly capabilities: FileContextMenuCapabilities;
   readonly editorIcons: ReadonlyMap<EditorId, string>;
   readonly resolve: MessageResolver;
+  readonly opensInBrowser: boolean;
 }): readonly ContextMenuItem<FileContextMenuAction>[] {
   if (!input.hasAbsolutePath) return [];
   const items: ContextMenuItem<FileContextMenuAction>[] = [];
   if (input.capabilities.canOpenDefault) {
     items.push({
       id: "open",
-      label: input.resolve(msg({ context: "verb, opens a file" })`Open`),
-      icon: "pencil",
+      label: input.opensInBrowser
+        ? input.resolve(msg`Open in browser`)
+        : input.resolve(msg({ context: "verb, opens a file" })`Open`),
+      icon: input.opensInBrowser ? "globe" : "pencil",
     });
   }
   if (input.capabilities.revealLabel !== undefined) {
@@ -117,6 +125,11 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const isLocalExec = mode === "local-exec" && canOperateHost;
   const remoteHost = remoteOpen.state.mode === "remote-links" ? remoteOpen.state.host : null;
+  const opensInBrowserFor = (target: FileContextMenuTarget) =>
+    fileContextMenuOpensInBrowser(
+      resolveFileContextMenuAbsolutePath(target) ?? target.filePath,
+      isLocalExec,
+    );
 
   const localEditors = useAtomValue(configAtom, (config) => config?.availableEditors);
   const availableEditors = isLocalExec
@@ -206,6 +219,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
       capabilities,
       editorIcons,
       resolve,
+      opensInBrowser: opensInBrowserFor(target),
     });
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     const canCopy = copyFile !== null && absolutePath !== null && target.isDirectory !== true;
@@ -230,6 +244,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
         capabilities,
         editorIcons,
         resolve,
+        opensInBrowser: opensInBrowserFor(target),
       }),
     capabilities,
     activate,

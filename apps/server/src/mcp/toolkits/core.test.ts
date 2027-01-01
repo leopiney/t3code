@@ -747,6 +747,7 @@ it.effect(
   "a client caller targets any thread within its ceiling and cannot act as a thread",
   () => {
     const otherThreadId = ThreadId.make("other-project-thread");
+    const settleInputs: Array<unknown> = [];
     return Effect.gen(function* () {
       const server = yield* McpServer.McpServer;
       const call = (
@@ -772,6 +773,23 @@ it.effect(
       expect(pinned.isError).toBe(false);
       expect(pinned.structuredContent).toMatchObject({ sequence: expect.any(Number) });
 
+      const settled = yield* call(
+        "t3_thread_organize",
+        { action: "settle", threadId: otherThreadId, note: "wrapped up" },
+        clientScope("auto"),
+      );
+      expect(settled.structuredContent).toMatchObject({ sequence: 8 });
+      expect(settleInputs).toMatchObject([
+        { threadId: otherThreadId, byOwnAgent: false, note: "wrapped up" },
+      ]);
+
+      const pinnedWithNote = yield* call(
+        "t3_thread_organize",
+        { action: "pin", threadId: otherThreadId, note: "done" },
+        clientScope("auto"),
+      );
+      expect(declaredFailure(pinnedWithNote)).toMatchObject({ code: "invalid_request" });
+
       const aboveCeiling = yield* call(
         "t3_thread_organize",
         { action: "pin", threadId: otherThreadId },
@@ -796,6 +814,13 @@ it.effect(
               projectId: ProjectId.make("other-project"),
             },
           ],
+          wrapThreads: () => ({
+            closeThread: (input) =>
+              Effect.sync(() => {
+                settleInputs.push(input);
+                return { sequence: 8 };
+              }),
+          }),
         }),
       ),
     );

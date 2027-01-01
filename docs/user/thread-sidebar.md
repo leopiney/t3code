@@ -29,6 +29,8 @@ For a missing workspace, restore it and choose **Check again**, **Choose folder*
 
 Use the thread menu. On web and desktop, `mod+z` undoes a change while the notice is visible.
 
+Agents can settle a thread too when you ask them to wrap it up, and can leave a short closing note such as "done". The note appears on the thread's settled line and when you hover it in the sidebar. Un-settling clears it.
+
 - **Snooze** until a preset time, **Custom…** or **Indefinitely**. Work continues. Input requests, errors and messages can wake it early. Expand **Snoozed** in the sidebar and choose **Wake thread**. Edit presets in **Settings → Threads → Snooze options**.
 - **Settle** keeps the thread searchable. Reopen from **Settled** or send a message. Idle terminals close and [settle actions](./t3-json.md) can run. Check [worktree cleanup](./project-settings.md#storage-cleanup) before leaving uncommitted work.
 - **Archive** removes it from search and blocks messages, including scheduled tasks. Restore in **Settings → Archive**.

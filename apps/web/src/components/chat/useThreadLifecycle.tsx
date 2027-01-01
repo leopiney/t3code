@@ -721,6 +721,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     : null;
   const snoozedUntil = activeThreadShell?.snoozedUntil ?? null;
   const settledAt = activeThreadShell?.settledAt ?? null;
+  const settledNote = activeThreadShell?.settledNote ?? null;
   const threadStatusLine = activeThreadSnoozed ? (
     limitRecoveryHoldsSnooze ? null : (
       <SnoozedThreadStatusLine
@@ -733,6 +734,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   ) : activeThreadSettled ? (
     <SettledThreadStatusLine
       settledAt={settledAt}
+      settledNote={settledNote}
       isUnsettling={isUnsettling}
       actionDisabled={!canTriageThread || isUnsettling}
       onAction={() => void handleUnsettleActiveThreadStable()}

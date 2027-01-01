@@ -35,6 +35,7 @@ To work from a [phone or browser](./remote-access.md), keep that computer awake.
 - [Visual replies and MCP apps](./html-renders.md)
 - [SnapShots](./snap-shot.md)
 - [Voice input](./voice-input.md)
+- [Voice calls with T3Bud](./voice.md)
 - [Prompt links](./prompt-links.md)
 
 ### Projects, automation & customization

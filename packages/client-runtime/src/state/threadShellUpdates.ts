@@ -43,6 +43,7 @@ export const settle: ThreadShellUpdate = (thread, now, accepted) =>
         pendingRuntimeRequest: null,
         settledOverride: "settled",
         settledAt: thread.settledOverride === "settled" ? (thread.settledAt ?? now) : now,
+        settledNote: thread.settledOverride === "settled" ? (thread.settledNote ?? null) : null,
         unsettledAt: thread.activeOrderKey == null ? thread.unsettledAt : null,
         activeOrderKey: null,
         activeOrderAt: null,
@@ -58,6 +59,7 @@ export const unsettle =
     ...thread,
     settledOverride: input.reason === "user" ? "active" : null,
     settledAt: null,
+    settledNote: null,
     unsettledAt:
       thread.settledOverride === "active"
         ? (thread.unsettledAt ?? null)
@@ -103,7 +105,12 @@ export const pin =
     pinnedAt: thread.pinnedAt ?? now,
     pinOrderKey: thread.pinnedAt == null ? (input.orderKey ?? null) : thread.pinOrderKey,
     ...(thread.settledOverride === "settled"
-      ? { settledOverride: "active" as const, settledAt: null, unsettledAt: now }
+      ? {
+          settledOverride: "active" as const,
+          settledAt: null,
+          settledNote: null,
+          unsettledAt: now,
+        }
       : {}),
     snoozedUntil: null,
     snoozedAt: null,

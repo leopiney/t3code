@@ -58,6 +58,7 @@ export function SnoozedThreadStatusLine(props: {
 
 export function SettledThreadStatusLine(props: {
   readonly settledAt: string | null;
+  readonly settledNote: string | null;
   readonly isUnsettling: boolean;
   readonly actionDisabled: boolean;
   readonly onAction: () => void;
@@ -66,13 +67,16 @@ export function SettledThreadStatusLine(props: {
   const messages = useMessages();
   const nowMinute = useNowMinute();
   const nowMs = Date.parse(`${nowMinute}:00.000Z`);
+  const settledLabel = props.settledAt
+    ? gt`Settled ${{ time: formatRelativeTimeLabel(props.settledAt, messages, nowMs) }}`
+    : gt({ context: "thread status" })`Settled`;
   return (
     <ThreadStatusLine
       icon={<CheckCircle2Icon />}
       label={
-        props.settledAt
-          ? gt`Settled ${{ time: formatRelativeTimeLabel(props.settledAt, messages, nowMs) }}`
-          : gt({ context: "thread status" })`Settled`
+        props.settledNote
+          ? gt`${{ status: settledLabel }}: ${{ note: props.settledNote }}`
+          : settledLabel
       }
       clockMinute={nowMinute}
       actionLabel={props.isUnsettling ? gt`Un-settling...` : gt`Un-settle`}

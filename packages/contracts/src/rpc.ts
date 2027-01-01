@@ -544,6 +544,13 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
+import {
+  VoiceAgentError,
+  VoiceCallMcpToolInput,
+  VoiceCallMcpToolResult,
+  VoiceCreateCallTokenResult,
+  VoiceSyncAgentResult,
+} from "./voice.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -812,6 +819,10 @@ export const WS_METHODS = {
   projectCloneCancel: "projectClone.cancel",
   projectCloneRetry: "projectClone.retry",
   subscribeProjectClones: "subscribeProjectClones",
+
+  voiceCreateCallToken: "voice.createCallToken",
+  voiceSyncAgent: "voice.syncAgent",
+  voiceCallMcpTool: "voice.callMcpTool",
 
   subscribeVcsStatus: "subscribeVcsStatus",
   subscribeVcsBranch: "subscribeVcsBranch",
@@ -2807,6 +2818,24 @@ const WsSubscribeResourceTelemetryRpc = Rpc.make(WS_METHODS.subscribeResourceTel
   stream: true,
 });
 
+const WsVoiceCreateCallTokenRpc = Rpc.make(WS_METHODS.voiceCreateCallToken, {
+  payload: Schema.Struct({}),
+  success: VoiceCreateCallTokenResult,
+  error: Schema.Union([VoiceAgentError, ServerSettingsError, EnvironmentAuthorizationError]),
+});
+
+const WsVoiceSyncAgentRpc = Rpc.make(WS_METHODS.voiceSyncAgent, {
+  payload: Schema.Struct({}),
+  success: VoiceSyncAgentResult,
+  error: Schema.Union([VoiceAgentError, ServerSettingsError, EnvironmentAuthorizationError]),
+});
+
+const WsVoiceCallMcpToolRpc = Rpc.make(WS_METHODS.voiceCallMcpTool, {
+  payload: VoiceCallMcpToolInput,
+  success: VoiceCallMcpToolResult,
+  error: EnvironmentAuthorizationError,
+});
+
 export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthorization>()(
   "t3/contracts/RpcScopeAuthorization",
   { error: EnvironmentAuthorizationError },
@@ -3075,6 +3104,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeServerLifecycleRpc,
   WsSubscribeAuthAccessRpc,
   WsSubscribeResourceTelemetryRpc,
+  WsVoiceCreateCallTokenRpc,
+  WsVoiceSyncAgentRpc,
+  WsVoiceCallMcpToolRpc,
   WsOrchestrationV2DispatchCommandRpc,
   WsOrchestrationV2GetWorkflowScriptRpc,
   WsOrchestrationV2GetNativeChildWorkRpc,

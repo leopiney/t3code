@@ -74,6 +74,14 @@ import {
   SpeechPostProcessingPromptSettings,
 } from "./speech.ts";
 import {
+  DEFAULT_T3BUD_BACKGROUND,
+  DEFAULT_T3BUD_SIZE,
+  T3BudAnimal,
+  T3BudBackground,
+  T3BudSize,
+  VoiceAgentSpeakMode,
+} from "./voice.ts";
+import {
   DisabledSkills,
   DisabledSkillsProjectOverride,
   McpServerConfig,
@@ -706,6 +714,13 @@ export const ClientSettingsSchema = Schema.Struct({
   telemetryTier: SavedTelemetryTier,
   /** When the user made the choice, so a newer choice on a host is not lowered by an older one. */
   telemetryTierUpdatedAt: Schema.optionalKey(IsoDateTime),
+  t3BudEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  t3BudSpeaks: VoiceAgentSpeakMode.pipe(Schema.withDecodingDefault(Effect.succeed("all" as const))),
+  t3BudAnimal: T3BudAnimal.pipe(Schema.withDecodingDefault(Effect.succeed("wolf" as const))),
+  t3BudSize: T3BudSize.pipe(Schema.withDecodingDefault(Effect.succeed(DEFAULT_T3BUD_SIZE))),
+  t3BudBackground: T3BudBackground.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_T3BUD_BACKGROUND)),
+  ),
 });
 export type ClientSettings = typeof ClientSettingsSchema.Type;
 
@@ -1070,6 +1085,16 @@ export const AntigravitySettings = makeProviderSettingsSchema(
   { order: ["authMethod", "apiKey", "gcpProject", "gcpLocation", "binaryPath"] },
 );
 export type AntigravitySettings = typeof AntigravitySettings.Type;
+
+export const VoiceAgentSettings = Schema.Struct({
+  elevenLabsApiKey: TrimmedString.pipe(
+    secretSetting,
+    Schema.withDecodingDefault(Effect.succeed("")),
+  ),
+  /** An agent used as it is, never synced. Empty: the server sets one up from its definition. */
+  agentIdOverride: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+});
+export type VoiceAgentSettings = typeof VoiceAgentSettings.Type;
 
 export const UsageLimitSourceConfig = Schema.Struct({
   kind: Schema.Literals(["cliproxy", "http"]),
@@ -1835,6 +1860,7 @@ export const ServerSettings = Schema.Struct({
 
   /** Sent by the Usage tab with each summary request to this environment; edit in settings.json. Invalid values are ignored. */
   usageModelFilter: ForwardCompatibleOptional(UsageModelFilter),
+  voiceAgent: VoiceAgentSettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   /** MCP servers T3 adds to every provider session, keyed by server name. */
   mcpServers: McpServers.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   codexMcpToolApprovals: Schema.Array(CodexMcpToolApproval).pipe(
@@ -2559,6 +2585,13 @@ export const ServerSettingsPatch = Schema.Struct({
 
   usageModelAliases: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, Schema.NullOr(TrimmedNonEmptyString)),
+  ),
+  /** An omitted key or the redaction marker keeps the stored key; an empty one removes it. */
+  voiceAgent: Schema.optionalKey(
+    Schema.Struct({
+      elevenLabsApiKey: Schema.optionalKey(TrimmedString),
+      agentIdOverride: Schema.optionalKey(TrimmedString),
+    }),
   ),
   /**
    * Each entry replaces one server; `null` removes it. A sensitive variable

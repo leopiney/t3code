@@ -121,6 +121,7 @@ function makeFullThreadShell(
     settledOverride: null,
     settledAt: null,
     unsettledAt: null,
+    settledNote: null,
     snoozedUntil: null,
     snoozedAt: null,
     limitRecovery: null,

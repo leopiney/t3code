@@ -120,6 +120,8 @@ import {
   splashCanHide,
   useLaunchSplashHomeRowsPending,
 } from "./features/home/home-launch-splash";
+import { T3BudHost } from "./features/voice-agent/T3BudHost";
+import { setVoiceAgentPathname } from "./features/voice-agent/voiceOpenThread";
 import {
   restoreSettingsLinkState,
   settingsLinkAction,
@@ -266,7 +268,9 @@ function handleNavigationStateChange(state: NavigationState | undefined): void {
     coverLaunchSplashHome();
     openLaunchPaintGate();
   }
-  setAgentNotificationPathname(workspaceLocationFromState(state).pathname);
+  const { pathname } = workspaceLocationFromState(state);
+  setAgentNotificationPathname(pathname);
+  setVoiceAgentPathname(pathname);
   recordAppShortcutNavigationState(state);
   pruneNewTaskFlowStates(state);
   pruneNewTaskBranchCheckouts(state);
@@ -528,6 +532,7 @@ function AppContent() {
                 <ProjectChipIconRasterizer />
               </NativeLayoutMetricsProvider>
             </GlobalVoiceInputControl>
+            <T3BudHost navigate={linkToAppPath} />
             <OverlayPortalHost />
             {hasCloudPublicConfig() ? <WelcomeAfterSignOut /> : null}
           </SafeAreaProvider>

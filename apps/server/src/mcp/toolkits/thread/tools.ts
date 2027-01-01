@@ -18,6 +18,7 @@ import {
   OrchestrationV2DispatchCommandResult,
   OrchestrationV2RunStatus,
   ThreadGroup,
+  ThreadSettledNote,
 } from "@t3tools/contracts/orchestrationV2";
 import {
   OrchestratorMcpDelegationClaimsInput,
@@ -68,6 +69,11 @@ const ThreadOrganizeTool = Tool.make("t3_thread_organize", {
       "mark_unread",
     ]),
     snoozedUntil: Schema.optional(IsoDateTime),
+    note: Schema.optional(
+      ThreadSettledNote.annotate({
+        description: 'With `settle`: a short closing note, like "done" or "wrapped up".',
+      }),
+    ),
   }),
   success: Schema.Union([
     OrchestrationV2DispatchCommandResult,

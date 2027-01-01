@@ -177,6 +177,7 @@
   "apps/mobile/src/state/use-selected-thread-git-actions.test.ts",
   "apps/mobile/src/state/use-thread-pr.demand.test.tsx",
   "apps/mobile/src/state/use-vcs-action-state.test.tsx",
+  "apps/mobile/src/state/voice.test.ts",
   "apps/mobile/src/widgets/SubscriptionUsageCoordinator.test.tsx",
   "apps/mobile/src/widgets/useSubscriptionUsage.test.ts",
   "apps/web/src/bootstrap.test.ts",

@@ -32,6 +32,17 @@ import {
 } from "./composerFocusRedirect";
 import { COMPOSER_SHORTCUT_COMMANDS, composerShortcutCommands } from "./composerShortcuts";
 
+function isBareShiftTab(event: KeyboardEvent): boolean {
+  return (
+    event.key === "Tab" &&
+    event.shiftKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.isComposing
+  );
+}
+
 /** Returning false lets the key through, except for cycling while a terminal owns focus. */
 export type ChatShortcutHandler = (context: {
   readonly event: KeyboardEvent;
@@ -286,6 +297,8 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       readContext: getShortcutContext,
     });
     if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
+    // Code blocks and citation comments keep Shift+Tab.
+    if (isBareShiftTab(event) && input.composerRef.current?.ownsShiftTab() === true) return;
     if (isRightPanelShortcutBlockedByContextMenu(command)) return;
     if (
       (COMPOSER_SHORTCUT_COMMANDS.has(command) || command === "composer.cycleHost") &&

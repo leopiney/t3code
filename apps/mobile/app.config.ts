@@ -235,6 +235,8 @@ const sharingPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
 
 const microphonePermission =
   "Allow T3 Code to use your microphone for voice input and video recording.";
+const cameraPermission =
+  "Allow T3 Code to use your camera to scan pairing QR codes and capture photos and videos to attach.";
 
 const config: ExpoConfig = {
   name: variant.appName,
@@ -317,8 +319,12 @@ const config: ExpoConfig = {
     },
     // JS back dispatch needs RN's Android 16 shim and withAndroidPredictiveBackCompat on Android 13-15.
     predictiveBackGestureEnabled: true,
-    // expo-sensors declares this for its pedometer, which the app does not use.
-    blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],
+    // expo-sensors declares this for its pedometer, and the WebRTC plugin the overlay permission
+    // that screen sharing needs; the app uses neither.
+    blockedPermissions: [
+      "android.permission.ACTIVITY_RECOGNITION",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+    ],
     intentFilters: [
       {
         action: "VIEW",
@@ -418,8 +424,7 @@ const config: ExpoConfig = {
     [
       "expo-camera",
       {
-        cameraPermission:
-          "Allow T3 Code to use your camera to scan pairing QR codes and capture photos and videos to attach.",
+        cameraPermission,
         microphonePermission,
         barcodeScannerEnabled: true,
         recordAudioAndroid: true,
@@ -433,6 +438,10 @@ const config: ExpoConfig = {
         microphonePermission,
       },
     ],
+    // T3Bud's voice calls (@elevenlabs/react-native) run over LiveKit WebRTC. The WebRTC
+    // plugin adds Android's RECORD_AUDIO; pass the texts so its iOS defaults never win.
+    "@livekit/react-native-expo-plugin",
+    ["@config-plugins/react-native-webrtc", { cameraPermission, microphonePermission }],
     [
       "expo-splash-screen",
       {

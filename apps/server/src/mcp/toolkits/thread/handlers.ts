@@ -612,8 +612,19 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       const byOwnAgent = caller?.id === projection.thread.id;
       if (input.action === "settle" || (input.action === "archive" && byOwnAgent)) {
         return yield* threads
-          .closeThread({ ...common, action: input.action, byOwnAgent })
+          .closeThread({
+            ...common,
+            action: input.action,
+            byOwnAgent,
+            ...(input.note === undefined ? {} : { note: input.note }),
+          })
           .pipe(Effect.mapError(dispatchFailure));
+      }
+      if (input.note !== undefined) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "note applies only to settle.",
+        });
       }
       let command: OrchestrationV2Command;
       switch (input.action) {

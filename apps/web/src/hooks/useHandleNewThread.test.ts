@@ -228,6 +228,10 @@ vi.mock("../composerDraftStore", () => {
 });
 vi.mock("../lib/chatThreadActions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/chatThreadActions")>()),
+  resolveNewThreadModelDefaults: () => ({
+    override: { instanceId: "codex", model: "project-model" },
+    selection: { instanceId: "codex", model: "project-model" },
+  }),
   hasExplicitComposerModelSelection: () => testState.draftHasExplicitModelPick,
   resolveNewThreadModelSelectionOverride: () => ({ instanceId: "codex", model: "project-model" }),
 }));

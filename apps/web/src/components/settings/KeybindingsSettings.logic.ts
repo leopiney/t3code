@@ -659,6 +659,8 @@ const LATE_COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "view.reopenClosed": msg("Reopen Closed Tab"),
   "preview.focusUrl": msg("Preview: Focus URL"),
   "preview.find": msg("Preview: Find on Page"),
+  "voice.toggleCall": msg("T3Bud: Call or Hang Up"),
+  "voice.toggleBuddy": msg("T3Bud: Show or Hide"),
 };
 
 export function commandLabel(

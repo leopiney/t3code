@@ -37,6 +37,7 @@ export type SettingsPath =
   | "/settings/browser"
   | "/settings/devices"
   | "/settings/scheduled-tasks"
+  | "/settings/voice-agent"
   | "/settings/source-control"
   | "/settings/worktrees"
   | "/settings/connections"
@@ -131,6 +132,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg
   "/settings/labs": msg("Labs"),
   "/settings/about": msg("About"),
   "/settings/voice": msg("Voice"),
+  "/settings/voice-agent": msg("Voice agent"),
   "/settings/archived": msg({
     context: "noun, settings page of archived threads",
   })`Archive`,
@@ -173,6 +175,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/browser",
       "/settings/devices",
       "/settings/scheduled-tasks",
+      "/settings/voice-agent",
     ],
   },
   {
@@ -1515,6 +1518,52 @@ const SETTINGS_ROWS = [
     ],
   },
   {
+    id: "voice-elevenlabs-key",
+    title: msg("ElevenLabs API key"),
+    to: "/settings/voice-agent",
+    searchTerms: [msg("elevenlabs voice agent t3bud api key secret token call conversational")],
+    environmentOnly: true,
+  },
+  {
+    id: "voice-agent-setup",
+    title: msg("Set up voice agent"),
+    to: "/settings/voice-agent",
+    searchTerms: [msg("elevenlabs t3bud voice agent sync create check key")],
+    environmentOnly: true,
+  },
+  {
+    id: "t3bud-enabled",
+    title: msg("Show T3Bud"),
+    to: "/settings/voice-agent",
+    searchTerms: [msg("t3bud voice agent call talk corner elevenlabs microphone")],
+  },
+  {
+    id: "t3bud-animal",
+    title: msg("Animal"),
+    to: "/settings/voice-agent",
+    searchTerms: [msg("t3bud animal mascot wolf frog capybara axolotl avatar")],
+  },
+  {
+    id: "t3bud-size",
+    title: msg("Size"),
+    to: "/settings/voice",
+    searchTerms: [msg("t3bud size width circle diameter bigger smaller scale avatar")],
+  },
+  {
+    id: "t3bud-background",
+    title: msg("Background"),
+    to: "/settings/voice",
+    searchTerms: [msg("t3bud background color colour circle disc fill")],
+  },
+  {
+    id: "t3bud-speaks",
+    title: msg("Speak updates aloud"),
+    to: "/settings/voice-agent",
+    searchTerms: [
+      msg("t3bud voice agent announcements finished approval question failed usage limit quiet"),
+    ],
+  },
+  {
     id: "pull-request-links-open-in-app",
     title: msg("Open pull requests in T3 Code"),
     to: "/settings/diffs",
@@ -2095,6 +2144,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/access": "connections",
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
+  "/settings/voice-agent": null,
   "/settings/tools": null,
   "/settings/maintenance": null,
   "/settings/labs": null,

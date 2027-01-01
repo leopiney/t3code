@@ -4,7 +4,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import type { MessageResolver } from "../../i18n/messages";
 import { isThemeColor, themeColorToHex, type ThemeColorRole } from "../../themePalette";
 import { cn } from "../../lib/utils";
-import { hexToHsv, hsvToHex, type HsvColor } from "../../lib/color";
+import { hexToHsv, hsvToHex, type HsvColor } from "@t3tools/shared/color";
 import { ColorHueSlider, ColorSaturationValuePlane } from "../ui/color-picker";
 import { Input } from "../ui/input";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -34,6 +34,9 @@ export function getThemeRoleLabel(
   if (label) return resolve(label);
   return role.replace(/([A-Z])/g, " $1").replace(/^./, (character) => character.toUpperCase());
 }
+
+const SPECTRUM_RING =
+  "conic-gradient(#ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)";
 
 function themePickerAlphaSuffix(value: string): string {
   const normalized = themeColorToHex(value) ?? "";
@@ -277,13 +280,14 @@ function ThemeColorPickerPanel({
   );
 }
 
-function ThemeColorPicker({
+export function ThemeColorPicker({
   label,
   value,
   onChange,
   onEditStart,
   onEditCancel,
   onInteract,
+  spectrum = false,
 }: {
   label: string;
   value: string;
@@ -291,6 +295,8 @@ function ThemeColorPicker({
   onEditStart?: () => void;
   onEditCancel?: () => void;
   onInteract?: () => void;
+  /** Rings the swatch in a hue wheel, for when it sits beside preset swatches. */
+  spectrum?: boolean;
 }) {
   const gt = useGT();
   const [committer] = useState(createFrameCommitter);
@@ -332,8 +338,18 @@ function ThemeColorPicker({
                 onPointerDown={onInteract}
                 type="button"
               >
+                {spectrum ? (
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: SPECTRUM_RING }}
+                  />
+                ) : null}
                 <span
-                  className="absolute inset-0 rounded-full shadow-sm"
+                  className={cn(
+                    "absolute rounded-full shadow-sm",
+                    spectrum ? "inset-[3px]" : "inset-0",
+                  )}
                   style={{ backgroundColor: value }}
                 />
               </button>

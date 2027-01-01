@@ -347,6 +347,14 @@
       }
     },
     {
+      "name": "@bufbuild/protobuf",
+      "version": "1.10.1",
+      "generatedNotice": {
+        "licenseId": "Apache-2.0",
+        "copyrights": ["Copyright 2021-2024 Buf Technologies, Inc."]
+      }
+    },
+    {
       "license": "MIT",
       "name": "@react-grab/cli",
       "sourceUrl": "https://github.com/aidenybai/react-grab/tree/main/packages/cli",
@@ -624,6 +632,14 @@
       "generatedNotice": {
         "licenseId": "BSD-3-Clause",
         "copyrights": ["Copyright (c) 2016-present, 650 Industries, Inc. (Expo)"]
+      }
+    },
+    {
+      "name": "@config-plugins/react-native-webrtc",
+      "sourceUrl": "https://github.com/expo/config-plugins",
+      "generatedNotice": {
+        "licenseId": "MIT",
+        "copyrights": ["Copyright (c) 650 Industries, Inc. (aka Expo)"]
       }
     },
     {

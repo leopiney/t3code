@@ -13,10 +13,19 @@ import { CompactVoiceWaveform, ComposerDictationError } from "./ComposerDictatio
 import { useGlobalVoiceInput } from "./VoiceInputProvider";
 import { resolveVoiceComposerPresentation } from "./voiceInputPresentation";
 
-const PILL_HEIGHT = 36;
+export const DICTATION_PILL_HEIGHT = 36;
 const ERROR_MAX_WIDTH = 280;
 const IOS_BOTTOM_CHROME_CLEARANCE = 64;
 const ENTERING = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
+
+/** The bottom offset of controls docked at the screen's right edge, clear of the bottom chrome. */
+export function useEdgeControlBottom(): number {
+  const insets = useSafeAreaInsets();
+  const { fabClearance } = useAndroidControlSizing();
+  return Platform.OS === "android"
+    ? insets.bottom + fabClearance + 16
+    : Math.max(insets.bottom, 12) + IOS_BOTTOM_CHROME_CLEARANCE;
+}
 
 export function GlobalVoiceInputControl(props: { readonly children: ReactNode }) {
   const voice = useGlobalVoiceInput();
@@ -42,7 +51,7 @@ function EdgeDictationPill() {
   const voice = useGlobalVoiceInput();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { fabClearance } = useAndroidControlSizing();
+  const bottom = useEdgeControlBottom();
   const gt = useGT();
   const resolveMessage = useMessages();
   const presentation = resolveVoiceComposerPresentation(
@@ -54,11 +63,6 @@ function EdgeDictationPill() {
   const isError = phase === "error";
   const openSettings = isError && voice.state.errorAction === "settings";
   const label = voice.label ?? gt({ context: "noun, the draft being dictated into" })`Draft`;
-
-  const bottom =
-    Platform.OS === "android"
-      ? insets.bottom + fabClearance + 16
-      : Math.max(insets.bottom, 12) + IOS_BOTTOM_CHROME_CLEARANCE;
 
   if (isError && voice.state.errorCode === "no-speech") {
     return (
@@ -81,7 +85,7 @@ function EdgeDictationPill() {
         style={{
           bottom,
           right: insets.right,
-          height: PILL_HEIGHT,
+          height: DICTATION_PILL_HEIGHT,
           ...(isError
             ? { width: Math.min(width - insets.left - insets.right - 32, ERROR_MAX_WIDTH) }
             : null),

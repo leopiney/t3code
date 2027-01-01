@@ -99,6 +99,8 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+alt+a", command: "theme.select", when: "!terminalFocus" },
   { key: "mod+alt+shift+a", command: "appearance.cycle", when: "!terminalFocus" },
   { key: "mod+alt+shift+t", command: "themeEditor.toggle" },
+  { key: "mod+alt+v", command: "voice.toggleCall" },
+  { key: "mod+alt+shift+b", command: "voice.toggleBuddy" },
   { key: "mod+s", command: "composer.stash", when: "!terminalFocus" },
   {
     key: "escape",
@@ -150,6 +152,11 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
     key: "ctrl+shift+.",
     command: "composer.increaseEffort",
     when: "!terminalFocus && !previewFocus && (!editableFocus || composerFocus)",
+  },
+  {
+    key: "shift+tab",
+    command: "composer.increaseEffort",
+    when: "composerFocus && !terminalFocus && !modelPickerOpen",
   },
   { key: "mod+shift+a", command: "composer.mode", when: "!terminalFocus" },
   { key: "mod+shift+x", command: "composer.workspace", when: "!terminalFocus" },

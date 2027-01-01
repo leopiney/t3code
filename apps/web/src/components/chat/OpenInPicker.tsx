@@ -18,7 +18,8 @@ import {
   useRemoteOpenState,
 } from "../../remoteOpen";
 import { environmentCatalog } from "../../connection/catalog";
-import { ChevronDownIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+import { isHtmlDocumentPath } from "@t3tools/shared/filePreview";
+import { ChevronDownIcon, GlobeIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
 import { Group, GroupSeparator } from "../ui/group";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuShortcut, MenuTrigger } from "../ui/menu";
@@ -101,6 +102,22 @@ export const OpenInPicker = memo(function OpenInPicker({
   // Remote editors run on the viewing machine; only desktop can probe that PATH.
   const effectiveEditors = remote.mode === "local-exec" ? availableEditors : remoteCapableEditors;
   const [preferredEditor, setPreferredEditor] = usePreferredEditor(effectiveEditors);
+  const opensHtmlInSystemBrowser =
+    remote.mode === "local-exec" &&
+    openInCwdIsFile &&
+    openInCwd !== null &&
+    isHtmlDocumentPath(openInCwd) &&
+    effectiveEditors.includes("file-manager");
+
+  const openHtmlInSystemBrowser = async (): Promise<boolean> => {
+    if (!openInCwd || !opensHtmlInSystemBrowser) return false;
+    if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return false;
+    const result = await openInEditorMutation({
+      environmentId,
+      input: { cwd: openInCwd, editor: "file-manager" },
+    });
+    return result._tag === "Success";
+  };
   const isEditorUnavailable = (editor: EditorId | null) =>
     editor === "file-manager" && fileManagerAction === "unavailable";
 
@@ -147,11 +164,13 @@ export const OpenInPicker = memo(function OpenInPicker({
   );
   const options = resolveOpenInOptions(navigator.platform, effectiveEditors, messages, shiftHeld);
   const primaryOption = options.find(({ value }) => value === preferredEditor) ?? null;
-  const primaryLabel = isPanel
-    ? primaryOption
-      ? gt`Open in ${{ editor: primaryOption.label }}`
-      : gt`Open in editor`
-    : gt({ context: "verb, opens the project in the preferred editor" })`Open`;
+  const primaryLabel = opensHtmlInSystemBrowser
+    ? gt`Open in system browser`
+    : isPanel
+      ? primaryOption
+        ? gt`Open in ${{ editor: primaryOption.label }}`
+        : gt`Open in editor`
+      : gt({ context: "verb, opens the project in the preferred editor" })`Open`;
 
   const unavailableReason =
     remote.mode === "remote-unavailable"
@@ -179,13 +198,21 @@ export const OpenInPicker = memo(function OpenInPicker({
             <MenuItem
               disabled={!openInCwd || !canOpenEditor}
               key={value}
-              onClick={() => setPreferredEditor(value)}
+              onClick={() => {
+                if (opensHtmlInSystemBrowser) {
+                  void openInEditor(value);
+                } else {
+                  setPreferredEditor(value);
+                }
+              }}
             >
               <Icon aria-hidden="true" className={getOpenInIconClass(kind)} />
               <MenuItemLabel>{label}</MenuItemLabel>
-              {value === preferredEditor && openFavoriteEditorShortcutLabel && (
-                <MenuShortcut>{openFavoriteEditorShortcutLabel}</MenuShortcut>
-              )}
+              {value === preferredEditor &&
+                openFavoriteEditorShortcutLabel &&
+                !opensHtmlInSystemBrowser && (
+                  <MenuShortcut>{openFavoriteEditorShortcutLabel}</MenuShortcut>
+                )}
             </MenuItem>
           ))}
           {remote.mode === "remote-links" && !remoteHintSeen && (
@@ -200,7 +227,11 @@ export const OpenInPicker = memo(function OpenInPicker({
     </>
   );
 
-  const primaryControlLabel = compact ? gt`Open file in preferred editor` : primaryLabel;
+  const primaryControlLabel = opensHtmlInSystemBrowser
+    ? gt`Open in system browser`
+    : compact
+      ? gt`Open file in preferred editor`
+      : primaryLabel;
   const primaryControl = (
     <ThreadDetailsControl
       aria-label={primaryControlLabel}
@@ -211,17 +242,33 @@ export const OpenInPicker = memo(function OpenInPicker({
       part="primary"
       panel={isPanel}
       disabled={
-        !preferredEditor || !openInCwd || !canOpenEditor || isEditorUnavailable(preferredEditor)
+        opensHtmlInSystemBrowser
+          ? !openInCwd || !canOpenEditor
+          : !preferredEditor || !openInCwd || !canOpenEditor || isEditorUnavailable(preferredEditor)
       }
       {...(enableShortcut && !backgroundThread ? { [OPEN_FAVORITE_EDITOR_ATTRIBUTE]: "" } : {})}
       onClick={() => {
+        if (opensHtmlInSystemBrowser) {
+          void openHtmlInSystemBrowser().then((opened) => {
+            if (opened) announce(gt`Opened in the system browser`);
+          });
+          return;
+        }
         if (!primaryOption) return;
         void openInEditor(primaryOption.value).then((opened) => {
           if (opened) announce(gt`Opened in ${{ editor: primaryOption.label }}`);
         });
       }}
     >
-      {primaryOption?.Icon ? (
+      {opensHtmlInSystemBrowser ? (
+        <GlobeIcon
+          aria-hidden="true"
+          className={cn(
+            isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3.5",
+            "text-foreground opacity-100",
+          )}
+        />
+      ) : primaryOption?.Icon ? (
         <primaryOption.Icon
           aria-hidden="true"
           className={cn(
@@ -250,7 +297,7 @@ export const OpenInPicker = memo(function OpenInPicker({
 
   return (
     <ActionGroup
-      aria-label={gt`Open in editor`}
+      aria-label={opensHtmlInSystemBrowser ? gt`Open in system browser` : gt`Open in editor`}
       role="group"
       onPointerEnter={(event) => {
         if (event.pointerType !== "touch") setHovered(true);

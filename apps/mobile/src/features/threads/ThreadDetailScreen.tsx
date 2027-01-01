@@ -991,7 +991,9 @@ function ThreadDetailBody(
         ? (snoozeRemainingLabel(snoozedUntil, { now: lifecycleNow }, messages) ??
           gt({ context: "thread state" })`Snoozed`)
         : settled
-          ? gt({ context: "thread state" })`Settled`
+          ? props.selectedThread.settledNote
+            ? gt`Settled: ${{ note: props.selectedThread.settledNote }}`
+            : gt({ context: "thread state" })`Settled`
           : gt`Woke from snooze`,
       action: {
         label: statusPending
